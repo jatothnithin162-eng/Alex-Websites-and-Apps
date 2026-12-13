@@ -134,4 +134,30 @@ $('saveProvider').onclick=()=>{provider={name:$('providerName').value,endpoint:$
 try{provider=JSON.parse(sessionStorage.getItem('alex_ai_provider')||'null');if(provider){$('providerName').value=provider.name||'';$('providerEndpoint').value=provider.endpoint||'';$('providerModel').value=provider.model||'';$('providerKey').value=provider.key||'';showPluginMessage('Session provider settings restored.')}}catch(e){}
 $('refreshProjects').onclick=renderProjects;
 </script>
+
+<script type="module" id="alexFirebaseSession">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+const firebaseConfig = {
+ apiKey: "AIzaSyB6aZvaieM1A6BE9sq8qzCEfGKzJWjMqro",
+ authDomain: "aiex-websites-and-apps.firebaseapp.com",
+ projectId: "aiex-websites-and-apps",
+ storageBucket: "aiex-websites-and-apps.firebasestorage.app",
+ messagingSenderId: "150345983232",
+ appId: "1:150345983232:web:9b42264bc40cb9e2e2bfe5",
+ measurementId: "G-10W5TR40TW"
+};
+const auth=getAuth(initializeApp(firebaseConfig));
+const accountButton=document.getElementById("accountBtn");
+onAuthStateChanged(auth,user=>{
+ if(!user){location.replace("./login.html");return;}
+ const label=user.displayName||user.email||"Alex user";
+ document.getElementById("sideUser").textContent=label;
+ document.getElementById("sessionTag").textContent="Signed in";
+ document.getElementById("avatar").textContent=(user.displayName||user.email||"A").trim().charAt(0).toUpperCase();
+ accountButton.textContent="Sign out";
+ accountButton.onclick=async()=>{accountButton.disabled=true;try{await signOut(auth);location.replace("./login.html")}catch(e){accountButton.disabled=false;alert("Could not sign out. Please try again.")}};
+});
+</script>
+
 </body></html>
