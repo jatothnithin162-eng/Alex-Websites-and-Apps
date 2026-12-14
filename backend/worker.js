@@ -18,6 +18,9 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
+    if (request.method === "GET") {
+      return json({ status: "Alex AI backend is online." });
+    }
     if (request.method !== "POST") {
       return json({ error: "Use POST for generation." }, 405);
     }
