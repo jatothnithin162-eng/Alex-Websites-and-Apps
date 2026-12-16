@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#080b11"><meta name="description" content="Alex Websites and Apps — AI-assisted and human-led creation workspace for websites, apps and games.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://jatothnithin162-eng.github.io/Alex-Websites-and-Apps/">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>Alex Websites and Apps</title>
 <style>
@@ -149,13 +151,20 @@ const firebaseConfig = {
 const auth=getAuth(initializeApp(firebaseConfig));
 const accountButton=document.getElementById("accountBtn");
 onAuthStateChanged(auth,user=>{
- if(!user){location.replace("./login.html");return;}
- const label=user.displayName||user.email||"Alex user";
- document.getElementById("sideUser").textContent=label;
- document.getElementById("sessionTag").textContent="Signed in";
- document.getElementById("avatar").textContent=(user.displayName||user.email||"A").trim().charAt(0).toUpperCase();
- accountButton.textContent="Sign out";
- accountButton.onclick=async()=>{accountButton.disabled=true;try{await signOut(auth);location.replace("./login.html")}catch(e){accountButton.disabled=false;alert("Could not sign out. Please try again.")}};
+ if(user){
+  const label=user.displayName||user.email||"Alex user";
+  document.getElementById("sideUser").textContent=label;
+  document.getElementById("sessionTag").textContent="Signed in";
+  document.getElementById("avatar").textContent=(user.displayName||user.email||"A").trim().charAt(0).toUpperCase();
+  accountButton.textContent="Sign out";
+  accountButton.onclick=async()=>{accountButton.disabled=true;try{await signOut(auth);document.getElementById("sideUser").textContent="Guest workspace";document.getElementById("sessionTag").textContent="Guest mode";document.getElementById("avatar").textContent="A";accountButton.textContent="Sign in";accountButton.disabled=false;accountButton.onclick=()=>location.href="./login.html";}catch(e){accountButton.disabled=false;alert("Could not sign out. Please try again.")}};
+ }else{
+  document.getElementById("sideUser").textContent="Guest workspace";
+  document.getElementById("sessionTag").textContent="Guest mode";
+  document.getElementById("avatar").textContent="A";
+  accountButton.textContent="Sign in";
+  accountButton.onclick=()=>location.href="./login.html";
+ }
 });
 </script>
 
