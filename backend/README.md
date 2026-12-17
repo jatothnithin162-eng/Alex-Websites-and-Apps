@@ -16,8 +16,12 @@ This Cloudflare Worker keeps the Gemini API key on the server. Never place the k
    - `CLOUDFLARE_API_TOKEN`
    - `CLOUDFLARE_ACCOUNT_ID`
    - `GEMINI_API_KEY`
-4. In GitHub, open **Actions → Deploy Alex AI backend → Run workflow**. The workflow stores the Gemini key as a Cloudflare Worker secret and deploys the Worker.
-5. After deployment, copy the Worker URL. It will look like `https://alex-ai-backend.<your-subdomain>.workers.dev`. Add that URL to AI Mode's backend URL setting once the frontend is configured for it.
+4. In GitHub, open **Actions → Deploy Alex AI backend → Run workflow**. The workflow stores `GEMINI_API_KEY` as a Cloudflare Worker secret and deploys `backend/worker.js` using `wrangler.toml`.
+5. Wait for the workflow to finish successfully. Open its run summary/logs and copy the deployed `workers.dev` URL (the Worker name is `alex-ai-backend`).
+6. In the Alex website, open **Plugins → Secure AI backend connection**, paste the Worker URL, choose **Save backend URL**, then **Test connection**. A successful test should report that the Alex AI backend is online.
+
+If the workflow fails before deployment, verify that all three GitHub Actions secrets are present and that the Cloudflare API token has permission to edit Workers scripts.
+
 
 ## Endpoint
 
