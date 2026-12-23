@@ -95,20 +95,9 @@
 
 <section class="view" id="view-plugins">
 <div class="eyebrow">Extend your workspace</div><h1 class="heading">Plugin Option</h1><p class="sub">Connect services that add capabilities to the Alex workspace. Each integration should request only the permissions it needs and clearly show its connection status.</p>
-<div class="panel" id="quickConnectPanel">
-<h3>Quick Connect</h3>
-<p class="smalltext">Popular development services are shown here before you search.</p>
-<div class="grid" id="quickConnectGrid">
-<div class="card plugin-search-item"><div class="symbol">⌘</div><h3>GitHub Pages</h3><p>Source code and publish this Alex website.</p><button class="btn small" data-quick-connect="github">Connect / Setup</button></div>
-<div class="card plugin-search-item"><div class="symbol">▣</div><h3>Firebase</h3><p>Authentication, database and project storage.</p><button class="btn small" data-quick-connect="firebase">Connect / Setup</button></div>
-<div class="card plugin-search-item"><div class="symbol">◫</div><h3>Wix</h3><p>Optional website design and publishing service.</p><button class="btn small" data-quick-connect="wix">Connect / Setup</button></div>
-<div class="card"><div class="symbol">✧</div><h3>ChatGPT / AI</h3><p>Configure secure AI-provider access through the backend.</p><button class="btn small" data-quick-connect="chatgpt">Connect / Setup</button></div>
-<div class="card"><div class="symbol">☁</div><h3>Cloudflare Worker</h3><p>Secure cloud backend endpoint for AI requests.</p><button class="btn small" data-quick-connect="cloud">Connect / Setup</button></div>
-</div>
-</div>
 <div class="panel" id="pluginSearchPanel">
 <label class="fieldlabel" for="pluginSearch">Search any app or service</label>
-<input class="field" id="pluginSearch" type="search" placeholder="Search GitHub, Firebase, Wix, ChatGPT, Cloudflare...">
+<input class="field" id="pluginSearch" type="search" placeholder="Search any app or service — GitHub, Firebase, Wix, ChatGPT, AI Backend...">
 <p class="smalltext">Try an example:</p>
 <div class="toolrow" id="pluginExamples">
 <button class="btn small" type="button" data-search-example="GitHub Pages">GitHub Pages connection</button>
@@ -118,11 +107,12 @@
 <button class="btn small" type="button" data-search-example="Cloudflare">Cloud connection</button>
 </div>
 </div>
-<div class="grid">
-<div class="card"><div class="symbol">⌘</div><h3>GitHub Pages</h3><p>Use the existing GitHub repository for source control and publishing the Alex website.</p><span class="tag">Current hosting platform</span><button class="btn small" data-plugin="github">Connection guide</button></div>
-<div class="card"><div class="symbol">▣</div><h3>Firebase</h3><p>Configure authentication, database and secure project data services for Alex.</p><span class="tag">Authentication & database</span><button class="btn small" data-plugin="cloud">Connection guide</button></div>
-<div class="card"><div class="symbol">◫</div><h3>Wix</h3><p>Optional website design and publishing integration for projects created in Alex.</p><span class="tag">Optional website platform</span><button class="btn small" data-plugin="deploy">Connection guide</button></div>
-<div class="card plugin-search-item"><div class="symbol">✧</div><h3>AI backend</h3><p>Configure the secure Cloudflare Worker endpoint used by AI Mode. Keep provider keys on the server.</p><span class="tag">Secure AI connection</span><button class="btn small" data-plugin="ai">Configure backend</button></div>
+<div class="grid" id="pluginResults">
+<div class="card plugin-search-item"><div class="symbol">⌘</div><h3>GitHub Pages</h3><p>Source control and publishing for the existing Alex website.</p><span class="tag">Current hosting platform</span><button class="btn small" data-plugin="github">Connection guide</button></div>
+<div class="card plugin-search-item"><div class="symbol">▣</div><h3>Firebase</h3><p>Authentication, database and cloud storage services.</p><span class="tag">Authentication & database</span><button class="btn small" data-plugin="cloud">Connection guide</button></div>
+<div class="card plugin-search-item"><div class="symbol">◫</div><h3>Wix</h3><p>Optional website design and publishing integration.</p><span class="tag">Website platform</span><button class="btn small" data-plugin="deploy">Connection guide</button></div>
+<div class="card plugin-search-item"><div class="symbol">✧</div><h3>ChatGPT / AI</h3><p>AI provider access through a secure backend connection.</p><span class="tag">AI provider</span><button class="btn small" data-quick-connect="chatgpt">Configure AI</button></div>
+<div class="card plugin-search-item"><div class="symbol">☁</div><h3>Cloudflare Worker</h3><p>Secure cloud backend endpoint for AI requests.</p><span class="tag">Cloud connection</span><button class="btn small" data-quick-connect="cloud">Configure cloud</button></div>
 </div>
 <div class="panel"><h3>Installed plugin inventory</h3><div id="pluginList" class="projectlist"><div class="empty">No external plugins connected yet.</div></div></div>
 <div class="panel"><h3>Secure AI backend connection</h3><label class="fieldlabel">Cloudflare Worker URL</label><input class="field" id="backendUrl" placeholder="https://alex-ai-backend.your-subdomain.workers.dev"><div class="toolrow"><button class="btn primary" id="saveProvider">Save backend URL</button><button class="btn" id="clearProvider">Clear URL</button><button class="btn" id="testBackend">Test connection</button></div><div class="notice warn">Do not paste your Gemini API key here. The key belongs only in the Cloudflare Worker secret named GEMINI_API_KEY. See backend/README.md in the GitHub repository for the free setup. The backend URL is not a secret.</div><div id="providerStatus" class="smalltext" aria-live="polite"></div></div>
@@ -186,7 +176,7 @@ document.querySelectorAll('[data-quick-connect]').forEach(b=>b.onclick=()=>{
 });
 $('pluginSearch').addEventListener('input',e=>{
  const q=e.target.value.trim().toLowerCase();
- document.querySelectorAll('#view-plugins .grid .card').forEach(card=>{
+ document.querySelectorAll('#pluginResults .card').forEach(card=>{
   card.style.display=!q||card.textContent.toLowerCase().includes(q)?'':'none';
  });
 });
