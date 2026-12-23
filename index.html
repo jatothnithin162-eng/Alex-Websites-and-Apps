@@ -106,9 +106,17 @@
 <div class="card"><div class="symbol">☁</div><h3>Cloudflare Worker</h3><p>Secure cloud backend endpoint for AI requests.</p><button class="btn small" data-quick-connect="cloud">Connect / Setup</button></div>
 </div>
 </div>
-<div class="panel">
-<label class="fieldlabel" for="pluginSearch">Search integrations</label>
+<div class="panel" id="pluginSearchPanel">
+<label class="fieldlabel" for="pluginSearch">Search any app or service</label>
 <input class="field" id="pluginSearch" type="search" placeholder="Search GitHub, Firebase, Wix, ChatGPT, Cloudflare...">
+<p class="smalltext">Try an example:</p>
+<div class="toolrow" id="pluginExamples">
+<button class="btn small" type="button" data-search-example="GitHub Pages">GitHub Pages connection</button>
+<button class="btn small" type="button" data-search-example="Wix">Wix connection</button>
+<button class="btn small" type="button" data-search-example="Firebase">Firebase connection</button>
+<button class="btn small" type="button" data-search-example="ChatGPT">ChatGPT connection</button>
+<button class="btn small" type="button" data-search-example="Cloudflare">Cloud connection</button>
+</div>
 </div>
 <div class="grid">
 <div class="card"><div class="symbol">⌘</div><h3>GitHub Pages</h3><p>Use the existing GitHub repository for source control and publishing the Alex website.</p><span class="tag">Current hosting platform</span><button class="btn small" data-plugin="github">Connection guide</button></div>
@@ -178,13 +186,16 @@ document.querySelectorAll('[data-quick-connect]').forEach(b=>b.onclick=()=>{
 });
 $('pluginSearch').addEventListener('input',e=>{
  const q=e.target.value.trim().toLowerCase();
- document.querySelectorAll('#view-plugins .plugin-search-item').forEach(card=>{
-  card.style.display=card.textContent.toLowerCase().includes(q)?'':'none';
- });
- document.querySelectorAll('#quickConnectGrid .card').forEach(card=>{
+ document.querySelectorAll('#view-plugins .grid .card').forEach(card=>{
   card.style.display=!q||card.textContent.toLowerCase().includes(q)?'':'none';
  });
 });
+document.querySelectorAll('[data-search-example]').forEach(b=>b.addEventListener('click',()=>{
+ const q=b.dataset.searchExample;
+ $('pluginSearch').value=q;
+ $('pluginSearch').dispatchEvent(new Event('input',{bubbles:true}));
+ $('pluginSearch').scrollIntoView({behavior:'smooth',block:'center'});
+}));
 document.querySelectorAll('[data-plugin]').forEach(b=>b.onclick=()=>{const k=b.dataset.plugin;if(k==='ai')document.getElementById('backendUrl').focus();else if(k==='custom'){const name=prompt('Plugin name');if(name){const list=JSON.parse(localStorage.getItem('alex_plugins')||'[]');list.push(name);localStorage.setItem('alex_plugins',JSON.stringify(list));renderPlugins()}}else showPluginMessage(({github:'GitHub source control and publishing require an authorized connection. This repository is already hosting the Alex Pages site.',cloud:'Choose a database and configure server-side authentication and storage before enabling cloud sync.',deploy:'Deployment providers require OAuth authorization and a deployment workflow.',design:'Design-tool integration requires a provider account and API authorization.'})[k])});
 function renderPlugins(){const list=JSON.parse(localStorage.getItem('alex_plugins')||'[]');$('pluginList').innerHTML=list.length?list.map(x=>'<div class="project"><strong>'+escapeHtml(x)+'</strong><small>Custom plugin entry · not connected</small></div>').join(''):'<div class="empty">No external plugins connected yet.</div>'}renderPlugins();
 $('saveProvider').onclick=()=>{const url=$('backendUrl').value.trim().replace(/\/$/,'');if(!/^https:\/\//i.test(url)){showPluginMessage('Enter your deployed HTTPS Cloudflare Worker URL.');return}localStorage.setItem('alex_ai_backend_url',url);showPluginMessage('Backend URL saved on this device. No API key is stored in the browser.')};$('clearProvider').onclick=()=>{localStorage.removeItem('alex_ai_backend_url');$('backendUrl').value='';showPluginMessage('Backend URL cleared.')};$('testBackend').onclick=async()=>{const url=$('backendUrl').value.trim().replace(/\/$/,'');if(!url){showPluginMessage('Enter the Worker URL first.');return}try{const r=await fetch(url,{method:'GET'});const data=await r.json();showPluginMessage((data.status||data.error||'Backend responded.')+(data.workflow?' · '+data.workflow.join(' → '):''))}catch(e){showPluginMessage('Connection test failed. Check the Worker URL and deployment.') }};
