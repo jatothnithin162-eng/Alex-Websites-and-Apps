@@ -73,6 +73,31 @@ export default {
 
     try {
       const body = await request.json();
+      if (body.mode === "chat") {
+        const message = String(body.message || "").trim();
+        if (!message) return json({ error: "Write or speak a message first." }, 400);
+        if (message.length > 12000) return json({ error: "Message is too long." }, 413);
+        const language = String(body.language || "en-IN");
+        const history = Array.isArray(body.history) ? body.history.slice(-16) : [];
+        const parts = [];
+        for (const item of history) {
+          if (!item || !["user", "assistant"].includes(item.role)) continue;
+          const content = String(item.text || "").slice(0, 5000);
+          if (content) parts.push({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: content }] });
+        }
+        const userParts = [{ text: message }];
+        if (typeof body.screenImage === "string" && body.screenImage.length < 1800000) {
+          userParts.push({ inlineData: { mimeType: "image/jpeg", data: body.screenImage } });
+        }
+        const languageNames = { "en-IN":"English", "te-IN":"Telugu", "hi-IN":"Hindi", "bn-IN":"Bengali", "ta-IN":"Tamil", "kn-IN":"Kannada", "ml-IN":"Malayalam", "mr-IN":"Marathi", "gu-IN":"Gujarati", "pa-IN":"Punjabi", "ur-IN":"Urdu", "or-IN":"Odia", "as-IN":"Assamese", "ne-NP":"Nepali", "sa-IN":"Sanskrit", "sat-IN":"Santali", "lmn-IN":"Lambadi / Banjara" };
+        const reply = await askGemini(
+          env, env.GEMINI_MODEL || "gemini-2.5-flash",
+          "You are Alex, the live AI build partner inside Screen Sharing in Alex Websites and Apps. Reply in " + (languageNames[language] || "the user's language") + ". Help the user discuss, plan, design, debug and build websites, apps and games. Remember the conversation context provided. Be direct, practical and conversational. When asked for technical details, provide complete actionable steps and code snippets for HTML, CSS, JavaScript, APIs, backend and deployment. Never claim a project was deployed or an API key was created. Never ask for or expose secret API keys; explain that provider keys must be stored as server-side secrets. If an image is attached, inspect the visible screen and guide the user based on it.",
+          parts.map(p => (p.role === "model" ? "Alex: " : "User: ") + p.parts.map(x => x.text || "[shared screen image]").join(" ")).join("\n") + "\nUser: " + message,
+          2200
+        );
+        return json({ reply, mode: "chat" });
+      }
       const prompt = String(body.prompt || "").trim();
       const projectType = String(body.projectType || "Website").trim();
       const output = String(body.output || "HTML, CSS and JavaScript").trim();
