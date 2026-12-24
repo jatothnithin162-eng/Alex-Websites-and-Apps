@@ -22,7 +22,7 @@ async function askGemini(env, model, system, userText, maxOutputTokens = 8192) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: [{ text: userText }] }],
+        contents: [{ role: "user", parts: Array.isArray(userText) ? userText : [{ text: userText }] }],
         generationConfig: { temperature: 0.25, maxOutputTokens }
       })
     }
@@ -90,10 +90,12 @@ export default {
           userParts.push({ inlineData: { mimeType: "image/jpeg", data: body.screenImage } });
         }
         const languageNames = { "en-IN":"English", "te-IN":"Telugu", "hi-IN":"Hindi", "bn-IN":"Bengali", "ta-IN":"Tamil", "kn-IN":"Kannada", "ml-IN":"Malayalam", "mr-IN":"Marathi", "gu-IN":"Gujarati", "pa-IN":"Punjabi", "ur-IN":"Urdu", "or-IN":"Odia", "as-IN":"Assamese", "ne-NP":"Nepali", "sa-IN":"Sanskrit", "sat-IN":"Santali", "lmn-IN":"Lambadi / Banjara" };
+        const conversationText = parts.map(p => (p.role === "model" ? "Alex: " : "User: ") + p.parts.map(x => x.text || "").join(" ")).join("\n");
+        const chatParts = [{ text: conversationText + "\nUser: " + message }, ...userParts.slice(1)];
         const reply = await askGemini(
           env, env.GEMINI_MODEL || "gemini-2.5-flash",
           "You are Alex, the live AI build partner inside Screen Sharing in Alex Websites and Apps. Reply in " + (languageNames[language] || "the user's language") + ". Help the user discuss, plan, design, debug and build websites, apps and games. Remember the conversation context provided. Be direct, practical and conversational. When asked for technical details, provide complete actionable steps and code snippets for HTML, CSS, JavaScript, APIs, backend and deployment. Never claim a project was deployed or an API key was created. Never ask for or expose secret API keys; explain that provider keys must be stored as server-side secrets. If an image is attached, inspect the visible screen and guide the user based on it.",
-          parts.map(p => (p.role === "model" ? "Alex: " : "User: ") + p.parts.map(x => x.text || "[shared screen image]").join(" ")).join("\n") + "\nUser: " + message,
+          chatParts,
           2200
         );
         return json({ reply, mode: "chat" });
