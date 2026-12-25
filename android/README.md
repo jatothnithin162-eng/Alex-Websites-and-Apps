@@ -8,6 +8,9 @@ Native Android project for the Alex Personal Assistant. This is a separate Andro
 - Initial assistant screen.
 - System speech-recognition handoff for voice input.
 - Android TextToSpeech for spoken text.
+- On-device saved language selection: Telugu (India), English (India), and Hindi (India).
+- Voice recognition requests the selected language from the Android speech service.
+- Text-to-speech uses the selected language when the device has a compatible voice installed.
 - No always-listening wake word, background monitoring, screen capture, accessibility automation, AI backend, or APK release yet.
 
 ## Build
