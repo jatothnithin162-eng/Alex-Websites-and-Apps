@@ -259,11 +259,11 @@ function estimateBlueprintTimeline(){
  if(scale==='Enterprise')base*=5;
  if(platform==='Android and iOS'||platform==='Web + mobile'||platform==='Cross-platform game')base*=1.45;
  base+=Math.min(40,Math.floor(words/45)*2)+complexity*5;
- const hours=Math.max(1,Number($('bpDailyTime').value)||4);
+ const hours=Math.max(1,(typeof bpWorkPlan!=='undefined'&&bpWorkPlan?Number(bpWorkPlan.aiHours):Number($('bpDailyTime').value))||4);
  const low=Math.max(3,Math.round(base*0.8*4/hours));
  const high=Math.max(low+2,Math.round(base*1.35*4/hours));
  const daysLow=low,daysHigh=high;
- const format=n=>n<14?n+' days':n<60?(Math.round(n/7)+'–'+Math.ceil(n/7)+' weeks'):(Math.max(1,Math.round(n/30))+'–'+Math.max(2,Math.ceil(n/30))+' months');
+ const format=n=>n<14?n+' days':n<60?(Math.round(n/7)+'–'+Math.ceil(n/7)+' weeks'):n<365?(Math.max(1,Math.round(n/30))+'–'+Math.max(2,Math.ceil(n/30))+' months'):(Math.max(1,(n/365).toFixed(1))+' years (about '+Math.round(n/30)+' months)');
  const phases=[
   ['Planning and design',Math.max(2,Math.round(low*.15))],
   ['Core foundation and main features',Math.max(3,Math.round(low*.35))],
@@ -279,7 +279,7 @@ const BP_PLAN_KEY='alex_blueprint_ai_plan_v1',BP_LOG_KEY='alex_blueprint_ai_work
 let bpWorkPlan=JSON.parse(localStorage.getItem(BP_PLAN_KEY)||'null'),bpWorkLog=JSON.parse(localStorage.getItem(BP_LOG_KEY)||'[]');
 function getBpPlan(){return {mode:$('bpWorkMode').value,aiHours:+$('bpAiHours').value,days:+$('bpAiDays').value,userMinutes:+$('bpUserTime').value,target:$('bpTargetTime').value,schedule:$('bpWorkSchedule').value,priority:$('bpPriority').value,constraints:$('bpConstraints').value}}
 function renderBpWorkDashboard(){const p=bpWorkPlan;$('bpWorkSummary').textContent=p?'Mode: '+(p.mode==='ai_only'?'AI-only':p.mode==='team'?'AI + team':'AI-guided')+' · AI: '+p.aiHours+' hours/day · '+p.days+' days/week · Your involvement: '+(p.userMinutes?p.userMinutes+' min/day':'review only')+'. Saved on this device.':'No build plan saved yet.';$('bpWorkLog').innerHTML=bpWorkLog.length?bpWorkLog.slice().reverse().map(x=>'<div class="project"><div><strong>'+escapeHtml(x.title)+'</strong><small>'+escapeHtml(x.date)+' · '+escapeHtml(x.stage)+'</small></div><span class="tag">'+escapeHtml(x.status)+'</span></div>').join(''):'<div class="empty">AI milestones will appear here.</div>'}
-function saveBpPlan(show=true){bpWorkPlan=getBpPlan();localStorage.setItem(BP_PLAN_KEY,JSON.stringify(bpWorkPlan));if(show)$('bpSetupStatus').textContent='✓ Preferences saved on this device.';renderBpWorkDashboard()}
+function saveBpPlan(show=true){bpWorkPlan=getBpPlan();localStorage.setItem(BP_PLAN_KEY,JSON.stringify(bpWorkPlan));if(show)$('bpSetupStatus').textContent='✓ Preferences saved on this device.';renderBpWorkDashboard();if($('bpResult').value.trim())estimateBlueprintTimeline()}
 function openBpBuildSetup(){if(!$('bpResult').value.trim()){$('bpBuildStatus').textContent='Create a blueprint first.';return}if(bpWorkPlan){$('bpWorkMode').value=bpWorkPlan.mode;$('bpAiHours').value=String(bpWorkPlan.aiHours);$('bpAiDays').value=String(bpWorkPlan.days);$('bpUserTime').value=String(bpWorkPlan.userMinutes);$('bpTargetTime').value=bpWorkPlan.target;$('bpWorkSchedule').value=bpWorkPlan.schedule;$('bpPriority').value=bpWorkPlan.priority||'';$('bpConstraints').value=bpWorkPlan.constraints||''}$('bpBuildSetup').style.display='block';$('bpBuildSetup').scrollIntoView({behavior:'smooth',block:'start'})}
 $('bpBuild').onclick=openBpBuildSetup;$('bpCancelSetup').onclick=()=>$('bpBuildSetup').style.display='none';$('bpSavePlan').onclick=()=>saveBpPlan();
 ['bpWorkMode','bpAiHours','bpAiDays','bpUserTime','bpTargetTime','bpWorkSchedule','bpPriority','bpConstraints'].forEach(id=>$(id).addEventListener('change',()=>saveBpPlan(false)));
