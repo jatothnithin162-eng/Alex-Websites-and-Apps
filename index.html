@@ -247,7 +247,7 @@ function estimateBlueprintTimeline(){
  const low=Math.max(3,Math.round(base*0.8*4/hours));
  const high=Math.max(low+2,Math.round(base*1.35*4/hours));
  const daysLow=low,daysHigh=high;
- const format=n=>n<14?n+' days':n<60?(Math.round(n/7)+'–'+Math.ceil(n/7)+' weeks'):n<365?(Math.round(n/30)+'–'+Math.ceil(n/30)+' months'):(Math.round(n/365)+'–'+Math.ceil(n/365)+' years');
+ const format=n=>n<14?n+' days':n<60?(Math.round(n/7)+'–'+Math.ceil(n/7)+' weeks'):(Math.max(1,Math.round(n/30))+'–'+Math.max(2,Math.ceil(n/30))+' months');
  const phases=[
   ['Planning and design',Math.max(2,Math.round(low*.15))],
   ['Core foundation and main features',Math.max(3,Math.round(low*.35))],
