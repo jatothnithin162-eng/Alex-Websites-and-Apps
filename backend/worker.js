@@ -88,8 +88,8 @@ export default {
           const host = parsed.hostname.toLowerCase();
           if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port && parsed.port !== "443" ||
               host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
-              /^(127\\.|10\\.|192\\.168\\.|169\\.254\\.|0\\.|172\\.(1[6-9]|2[0-9]|3[0-1])\\.)/.test(host) ||
-              host === "::1" || host.startsWith("[") || /^\\d+\\.\\d+\\.\\d+\\.\\d+$/.test(host)) {
+              /^(127\.|10\.|192\.168\.|169\.254\.|0\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)/.test(host) ||
+              host === "::1" || host.startsWith("[") || /^\d+\.\d+\.\d+\.\d+$/.test(host)) {
             return json({ error: "Only public HTTPS website URLs are supported." }, 400);
           }
           const page = await fetch(parsed.toString(), { method: "GET", redirect: "manual", headers: { "User-Agent": "AlexBlueprinter/1.0", "Accept": "text/html,application/xhtml+xml" } });
@@ -99,12 +99,12 @@ export default {
           if (!contentType.includes("text/html") && !contentType.includes("application/xhtml+xml")) return json({ error: "The URL did not return an HTML webpage." }, 415);
           const raw = await page.text();
           if (raw.length > 1500000) return json({ error: "This webpage is too large to analyze safely." }, 413);
-          sourceText = raw.replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ")
-            .replace(/<(svg|noscript|iframe)[^>]*>[\\s\\S]*?<\\/\\1>/gi," ")
-            .replace(/<(br|\\/p|\\/div|\\/h[1-6]|\\/li|\\/section|\\/article)>/gi,"\\n")
+          sourceText = raw.replace(/<script[\s\S]*?<\/script>/gi," ").replace(/<style[\s\S]*?<\/style>/gi," ")
+            .replace(/<(svg|noscript|iframe)[^>]*>[\s\S]*?<\/\1>/gi," ")
+            .replace(/<(br|\/p|\/div|\/h[1-6]|\/li|\/section|\/article)>/gi,"\n")
             .replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ")
             .replace(/&amp;/gi,"&").replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'")
-            .replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/[ \\t]+/g," ").replace(/\\n\\s*\\n+/g,"\\n")
+            .replace(/&lt;/gi,"<").replace(/&gt;/gi,">").replace(/[ \t]+/g," ").replace(/\n\s*\n+/g,"\n")
             .trim().slice(0,22000);
           sourceUrl = parsed.toString();
           if (!sourceText) return json({ error: "No readable page text was found. The site may be script-rendered or access-restricted." }, 422);
