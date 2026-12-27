@@ -5,3 +5,12 @@ workers_dev = true
 
 [vars]
 GEMINI_MODEL = "gemini-2.5-flash"
+
+
+[[durable_objects.bindings]]
+name = "ALEX_JOBS"
+class_name = "AlexJobStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AlexJobStore"]
