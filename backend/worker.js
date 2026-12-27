@@ -180,8 +180,8 @@ export default {
       const skillLevel = String(body.skillLevel || "Beginner").trim();
 
       if (!prompt) return json({ error: "Add a project description first." }, 400);
-      if (prompt.length > 18000) {
-        return json({ error: "Prompt is too long. Keep it under 18,000 characters." }, 413);
+      if (prompt.length > 36000) {
+        return json({ error: "Prompt is too long. Keep it under 36,000 characters." }, 413);
       }
 
       const model = env.GEMINI_MODEL || "gemini-2.5-flash";
