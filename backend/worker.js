@@ -108,6 +108,34 @@ export default {
             .trim().slice(0,22000);
           sourceUrl = parsed.toString();
           if (!sourceText) return json({ error: "No readable page text was found. The site may be script-rendered or access-restricted." }, 422);
+          // Discover a small set of same-origin public routes from the submitted page.
+          const discovered = [...raw.matchAll(/href=["']([^"'#]+)["']/gi)]
+            .map(match => { try { return new URL(match[1], parsed); } catch { return null; } })
+            .filter(link => link && link.protocol === "https:" && link.hostname === parsed.hostname &&
+              (!link.port || link.port === "443") && !link.username && !link.password &&
+              !/\.(?:png|jpe?g|gif|svg|webp|pdf|zip|css|js|ico|woff2?)(?:$|\?)/i.test(link.pathname))
+            .filter((link, index, all) => all.findIndex(x => x.href === link.href) === index)
+            .slice(0, 5);
+          const pageNotes = ["PAGE 1 (submitted URL):\\n" + sourceText];
+          for (const link of discovered) {
+            try {
+              const sub = await fetch(link.toString(), { method: "GET", redirect: "manual", headers: { "User-Agent": "AlexBlueprinter/1.0", "Accept": "text/html,application/xhtml+xml" } });
+              if (!sub.ok || (sub.status >= 300 && sub.status < 400)) continue;
+              const type = sub.headers.get("content-type") || "";
+              if (!type.includes("text/html") && !type.includes("application/xhtml+xml")) continue;
+              const html = await sub.text();
+              if (html.length > 500000) continue;
+              const text = html.replace(/<script[\\s\\S]*?<\\/script>/gi," ").replace(/<style[\\s\\S]*?<\\/style>/gi," ")
+                .replace(/<(svg|noscript|iframe)[^>]*>[\\s\\S]*?<\\/\\1>/gi," ")
+                .replace(/<(br|\\/p|\\/div|\\/h[1-6]|\\/li|\\/section|\\/article)>/gi,"\\n")
+                .replace(/<[^>]+>/g," ").replace(/&nbsp;|&#160;/gi," ").replace(/&amp;/gi,"&")
+                .replace(/&quot;/gi,'"').replace(/&#39;|&apos;/gi,"'").replace(/&lt;/gi,"<")
+                .replace(/&gt;/gi,">").replace(/[ \\t]+/g," ").replace(/\\n\\s*\\n+/g,"\\n")
+                .trim().slice(0,9000);
+              if (text) pageNotes.push("PAGE " + (pageNotes.length + 1) + " (" + link.pathname + "):\\n" + text);
+            } catch (_) { /* inaccessible route: omit and report limits */ }
+          }
+          sourceText = pageNotes.join("\\n\\n").slice(0, 42000);
         }
         const result = await askGemini(
           env, env.GEMINI_MODEL || "gemini-2.5-flash",
