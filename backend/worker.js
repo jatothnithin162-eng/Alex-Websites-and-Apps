@@ -115,7 +115,7 @@ export class AlexJobStore {
     if (!job || ["completed","failed","paused"].includes(job.status)) return;
     if (job.pauseAt && Date.now() >= job.pauseAt) {
       job.status = "paused";
-      job.stage = "paused after background allowance";
+      job.pauseReason = "background allowance ended";
       job.updatedAt = new Date().toISOString();
       await this.state.storage.put("job",job);
       return;
