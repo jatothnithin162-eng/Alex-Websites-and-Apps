@@ -86,7 +86,7 @@ export class AlexJobStore {
       job.pauseAt = Date.now() + minutes*60*1000;
       job.updatedAt = new Date().toISOString();
       await this.state.storage.put("job",job);
-      await this.state.storage.setAlarm(job.pauseAt);
+      await this.state.storage.setAlarm(Date.now() + 100);
       return json({ok:true,pauseAt:job.pauseAt,minutes});
     }
     if (path === "/resume" && request.method === "POST") {
