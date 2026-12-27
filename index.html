@@ -111,6 +111,7 @@
 <div class="eyebrow">Product architecture planner</div><h1 class="heading">Blueprinter</h1><p class="sub">Create a structured blueprint for a website, app or game: product scope, users, screens, features, architecture, technology, data, security and milestones.</p>
 <div class="panel"><div class="row between"><h3>Start a blueprint</h3><span class="tag">AI-powered product analysis</span></div><label class="fieldlabel">Project name</label><input class="field" id="bpName" placeholder="Enter project name"><label class="fieldlabel">What are you building?</label><textarea id="bpIdea" placeholder="Explain the product, target users, problem, core features and what success looks like..."></textarea><details style="margin:14px 0"><summary class="fieldlabel" style="cursor:pointer">Analyze an existing app or website link (optional)</summary><label class="fieldlabel">Paste the public app / website URL</label><input class="field" id="bpUrl" type="url" placeholder="https://example.com"><p class="smalltext">Blueprinter will inspect publicly accessible pages and explain the product experience. Private screens and hidden backend systems cannot be accessed from a public link.</p></details><div class="threecol"><div><label class="fieldlabel">Project type</label><select id="bpType"><option>Website</option><option>Web application</option><option>Mobile application</option><option>Game</option><option>Full platform</option></select></div><div><label class="fieldlabel">Scale</label><select id="bpScale"><option>MVP / first release</option><option>Growing product</option><option>Large-scale platform</option><option>Enterprise</option></select></div><div><label class="fieldlabel">Primary platform</label><select id="bpPlatform"><option>Web</option><option>Android and iOS</option><option>Desktop</option><option>Web + mobile</option><option>Cross-platform game</option></select></div></div><div class="toolrow"><button class="btn primary" id="makeBlueprint">✧ Create complete blueprint</button><button class="btn" id="downloadBlueprint">Download blueprint</button><button class="btn" id="saveBlueprint">Save to projects</button></div><div id="bpStatus" class="smalltext" aria-live="polite">Ready. Describe your product, or add a public link to analyze an existing app.</div></div>
 <div class="panel"><div class="row between"><h3>Generated architecture plan</h3><span class="tag">Editable document</span></div><textarea id="bpResult" style="min-height:440px" placeholder="Your structured blueprint will appear here. Add details above and select Create blueprint."></textarea><div class="notice">Evidence labels: OBSERVED = visible in public pages; INFERRED = reasonable deduction; UNKNOWN = cannot be verified from the link. For private screens, provide screenshots or demo access with permission. Blueprinter creates an original implementation plan; it does not copy another company's code, brand, art, characters, maps, music or other protected assets.</div></div>
+<div class="panel"><div class="row between"><h3>Estimated development timeline</h3><span class="tag">Planning estimate</span></div><p class="smalltext">Blueprinter estimates a realistic time range from project type, scale, requirements and the time the builder can work each day. It is an estimate, not a guaranteed completion date.</p><label class="fieldlabel">How much time can you work on this project each day?</label><select id="bpDailyTime"><option value="2">1–2 hours per day</option><option value="4" selected>3–4 hours per day</option><option value="6">5–6 hours per day</option><option value="8">7–8 hours per day</option></select><div class="toolrow"><button class="btn primary" id="bpEstimate">Estimate project duration</button></div><div id="bpEstimateResult" class="notice" aria-live="polite">Create a blueprint, then estimate the development time in days, weeks or months.</div></div>
 <div class="panel"><div class="row between"><h3>Build this project</h3><span class="tag">Original AI build</span></div><p class="smalltext">Generate a runnable first prototype based on the blueprint. Large production platforms and online multiplayer games require additional backend, engine, security, content and deployment work beyond one prototype.</p><div class="toolrow"><button class="btn primary" id="bpBuild">Build this project</button><button class="btn" id="bpDownloadCode">Download prototype</button><button class="btn" id="bpRunPreview">Run preview</button></div><div id="bpBuildStatus" class="smalltext" aria-live="polite">Create a blueprint first, then build its original prototype here.</div><label class="fieldlabel">Generated project code</label><textarea class="editor" id="bpBuildCode" spellcheck="false" placeholder="Your original runnable prototype will appear here..." style="min-height:300px"></textarea><label class="fieldlabel">Live preview</label><iframe class="preview" id="bpBuildPreview" title="Blueprinter generated project preview" sandbox="allow-scripts allow-forms"></iframe></div>
 </section>
 
@@ -230,6 +231,34 @@ async function createBlueprint(){
  finally{button.disabled=false;button.textContent='✧ Create complete blueprint'}
 }
 $('makeBlueprint').onclick=createBlueprint;
+function estimateBlueprintTimeline(){
+ const type=$('bpType').value,scale=$('bpScale').value,platform=$('bpPlatform').value;
+ const text=($('bpIdea').value+' '+$('bpResult').value).toLowerCase();
+ const words=text.trim().split(/\\s+/).filter(Boolean).length;
+ const complexityTerms=['multiplayer','payment','subscription','chat','live streaming','video','ai','real time','admin dashboard','analytics','offline','maps','3d','security','notifications','integration','marketplace','social'];
+ const complexity=complexityTerms.filter(term=>text.includes(term)).length;
+ let base=type==='Game'?35:(type==='Mobile application'?30:(type==='Full platform'?65:22));
+ if(scale==='Growing product')base*=1.7;
+ if(scale==='Large-scale platform')base*=3.1;
+ if(scale==='Enterprise')base*=5;
+ if(platform==='Android and iOS'||platform==='Web + mobile'||platform==='Cross-platform game')base*=1.45;
+ base+=Math.min(40,Math.floor(words/45)*2)+complexity*5;
+ const hours=Math.max(1,Number($('bpDailyTime').value)||4);
+ const low=Math.max(3,Math.round(base*0.8*4/hours));
+ const high=Math.max(low+2,Math.round(base*1.35*4/hours));
+ const daysLow=low,daysHigh=high;
+ const format=n=>n<14?n+' days':n<60?(Math.round(n/7)+'–'+Math.ceil(n/7)+' weeks'):(Math.round(n/30)+'–'+Math.ceil(n/30)+' months');
+ const phases=[
+  ['Planning and design',Math.max(2,Math.round(low*.15))],
+  ['Core foundation and main features',Math.max(3,Math.round(low*.35))],
+  ['Additional features and integrations',Math.max(2,Math.round(low*.25))],
+  ['Testing, fixes and optimization',Math.max(2,Math.round(low*.15))],
+  ['Release preparation',Math.max(1,Math.round(low*.10))]
+ ];
+ const result='Estimated total: '+format(daysLow)+' to '+format(daysHigh)+'. This estimate assumes about '+hours+' focused hours per day.\n\nSuggested stages (approximate):\n'+phases.map((p,i)=>(i+1)+'. '+p[0]+' — about '+format(p[1])).join('\n')+'\n\nLarge multiplayer games, custom servers, app-store reviews, external approvals and complex integrations can extend the schedule. Re-estimate after each milestone using actual progress.';
+ $('bpEstimateResult').textContent=result;
+}
+$('bpEstimate').onclick=estimateBlueprintTimeline;
 $('bpBuild').onclick=async()=>{
  const blueprint=$('bpResult').value.trim();
  if(!blueprint){$('bpBuildStatus').textContent='Create a blueprint first.';return}
