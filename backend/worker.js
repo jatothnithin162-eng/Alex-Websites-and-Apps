@@ -174,7 +174,7 @@ export default {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
     }
-    const jobMatch = new URL(request.url).pathname.match(/^\\/jobs\\/([a-f0-9-]+)(?:\\/(pause|resume|stop))?$/i);
+    const jobMatch = new URL(request.url).pathname.match(/^\/jobs\/([a-f0-9-]+)(?:\/(pause|resume|stop))?$/i);
     if (jobMatch) {
       if (!env.ALEX_JOBS) return json({error:"Persistent job storage is not configured. Add the ALEX_JOBS Durable Object binding and deploy the Worker."},503);
       const id=jobMatch[1], action=jobMatch[2] || "status";
@@ -200,8 +200,6 @@ export default {
         if (!created.ok) return json({error:"Could not create the saved build job."},502);
         return json({jobId:id,accessKey,status:"queued",message:"Build saved in Cloudflare and queued for background processing."},202);
       }
-    }
-      return new Response(null, { status: 204, headers: corsHeaders });
     }
     if (request.method === "GET") {
       return json({
