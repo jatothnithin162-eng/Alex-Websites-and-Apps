@@ -132,9 +132,9 @@
 <p class="smalltext">Choose how long an AI build session may run while this workspace is active. Settings are saved on this device.</p>
 <label class="fieldlabel">Runtime mode</label><select id="bpRuntimeMode"><option value="pc_continuous">PC continuous — keep working while PC and workspace stay active</option><option value="screen_off">Screen/tab background — allow a short background window, then pause</option></select>
 <div id="bpBackgroundDurationWrap"><label class="fieldlabel">Background allowance</label><select id="bpBackgroundDuration"><option value="20" selected>20 minutes</option><option value="30">30 minutes</option></select></div>
-<label class="fieldlabel" for="bpResumeBehavior">When the screen/workspace becomes active again</label><select id="bpResumeBehavior"><option value="auto">Automatically resume the saved build</option><option value="ask">Ask me before resuming</option><option value="manual">I will resume manually</option></select><div class="toolrow"><button class="btn primary" id="bpKeepAwake">Enable keep-awake while active</button><button class="btn" id="bpStopKeepAwake">Disable keep-awake</button></div>
+<label class="fieldlabel" for="bpResumeBehavior">When the screen/workspace becomes active again</label><select id="bpResumeBehavior"><option value="auto">Automatically resume the saved build</option><option value="ask">Ask me before resuming</option><option value="manual">I will resume manually</option></select><div class="toolrow"><button class="btn primary" id="bpKeepAwake">Enable keep-awake while active</button><button class="btn" id="bpStopKeepAwake">Disable keep-awake</button></div><div class="toolrow"><button class="btn" id="bpPauseCloudJob">Pause cloud build now</button><button class="btn" id="bpResumeCloudJob">Resume cloud build</button></div>
 <div id="bpRuntimeStatus" class="notice" aria-live="polite">Runtime preferences not yet enabled. A browser keep-awake request is available only while this page is open and supported by the browser.</div>
-<div class="notice warn">Important: this control does not yet create an unattended cloud AI worker. The current AI build request runs only when you start it. The selected 20/30-minute window and resume preference are saved locally. True screen-off execution, automatic pause/save, and automatic build continuation require a persistent backend job queue/worker, cloud progress saving, and a resume mechanism, which are not connected yet. Browser and mobile operating systems may suspend a background tab.</div></div>
+<div class="notice warn">Cloud build jobs now run through a persistent Cloudflare Durable Object and save progress after each AI stage. When Screen/tab background mode is selected, Alex schedules a cloud pause after 20/30 minutes; the browser itself may still be suspended. Resume follows your selected preference. A Gemini request already in progress finishes before the pause takes effect. PC sleep, shutdown or internet loss stops local workspace access, but the cloud job can continue until its scheduled pause.</div></div>
 <div class="panel" id="bpWorkDashboard"><div class="row between"><h3>Daily AI work and saved progress</h3><span class="tag">Session history</span></div><div id="bpWorkSummary" class="notice">No build plan saved yet.</div><div id="bpWorkLog" class="projectlist"><div class="empty">AI milestones will appear here.</div></div></div>
 </section>
 
@@ -302,9 +302,64 @@ function saveBpPlan(show=true){bpWorkPlan=getBpPlan();localStorage.setItem(BP_PL
 function openBpBuildSetup(){if(!$('bpResult').value.trim()){$('bpBuildStatus').textContent='Create a blueprint first.';return}if(bpWorkPlan){$('bpWorkMode').value=bpWorkPlan.mode;$('bpAiHours').value=String(bpWorkPlan.aiHours);$('bpAiDays').value=String(bpWorkPlan.days);$('bpUserTime').value=String(bpWorkPlan.userMinutes);$('bpTargetTime').value=bpWorkPlan.target;$('bpWorkSchedule').value=bpWorkPlan.schedule;$('bpPriority').value=bpWorkPlan.priority||'';$('bpConstraints').value=bpWorkPlan.constraints||''}$('bpBuildSetup').style.display='block';$('bpBuildSetup').scrollIntoView({behavior:'smooth',block:'start'})}
 $('bpBuild').onclick=openBpBuildSetup;$('bpCancelSetup').onclick=()=>$('bpBuildSetup').style.display='none';$('bpSavePlan').onclick=()=>saveBpPlan();
 ['bpWorkMode','bpAiHours','bpAiDays','bpUserTime','bpTargetTime','bpWorkSchedule','bpPriority','bpConstraints'].forEach(id=>$(id).addEventListener('change',()=>saveBpPlan(false)));
-$('bpConfirmBuild').onclick=async()=>{const blueprint=$('bpResult').value.trim();if(!blueprint)return;saveBpPlan(false);const p=bpWorkPlan,b=$('bpConfirmBuild');b.disabled=true;b.textContent='AI is working…';$('bpBuildStatus').textContent='AI build session started. Creating the first milestone…';
-const prompt='You are the AI development team. The owner does not plan to code; AI should implement and ask only for essential decisions/approvals. Work in small milestones, preserve working files, do not delete working work, test each milestone, and report completed/pending/blocked items. Build the first runnable milestone now and provide a continuation note. Do not claim background work after this session ends. Never spend money or publish without approval. Use original work; do not copy third-party code, logos, branding, art, characters, maps, music or proprietary text.\nProject: '+($('bpName').value.trim()||'Project')+'\nType: '+$('bpType').value+'\nPlatform: '+$('bpPlatform').value+'\nScale: '+$('bpScale').value+'\nMode: '+p.mode+'\nAI schedule: '+p.aiHours+' hours/day, '+p.days+' days/week\nOwner involvement: '+p.userMinutes+' minutes/day\nDeadline preference: '+p.target+'\nWork timing: '+p.schedule+'\nPriorities: '+p.priority+'\nRules: '+p.constraints+'\n\nBlueprint:\n'+blueprint;
-try{const r=await fetch(getShareBackend(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,projectType:$('bpType').value,output:'First milestone runnable code, tests and continuation summary',skillLevel:'Advanced'})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Build failed');$('bpBuildCode').value=d.code||'';$('bpBuildPreview').srcdoc=d.code||'';const item={title:$('bpName').value.trim()||'Project',date:new Date().toLocaleDateString(),stage:'Milestone 1 · Initial AI build',status:'Generated — review required'};bpWorkLog.push(item);localStorage.setItem(BP_LOG_KEY,JSON.stringify(bpWorkLog));saveProject(item.title,'Blueprinter AI Build',prompt+'\n\nCode:\n'+(d.code||'')+'\n\nContinuation:\n'+(d.summary||'Continue from milestone 1.'),{'index.html':d.code||''});$('bpBuildStatus').textContent='Milestone 1 generated and saved to My Projects on this device. Review the preview. AI does not continue running after this session ends.';$('bpBuildSetup').style.display='none';renderBpWorkDashboard()}catch(e){$('bpBuildStatus').textContent='Build failed: '+e.message}finally{b.disabled=false;b.textContent='Save plan and start AI build'}};
+
+const BP_CLOUD_JOB_KEY='alex_bp_cloud_job_v1';
+let bpCloudJob=JSON.parse(localStorage.getItem(BP_CLOUD_JOB_KEY)||'null');
+let bpCloudPollTimer=null;
+function saveBpCloudJob(){if(bpCloudJob)localStorage.setItem(BP_CLOUD_JOB_KEY,JSON.stringify(bpCloudJob));else localStorage.removeItem(BP_CLOUD_JOB_KEY)}
+async function bpCloudRequest(action='',method='GET',body=null){
+ if(!bpCloudJob)throw new Error('No saved cloud build job.');
+ const url=bpCloudJob.backendUrl.replace(/\/$/,'')+'/jobs/'+encodeURIComponent(bpCloudJob.jobId)+(action?'/'+action:'');
+ const options={method,headers:{'Authorization':'Bearer '+bpCloudJob.accessKey}};
+ if(body){options.headers['Content-Type']='application/json';options.body=JSON.stringify(body)}
+ const response=await fetch(url,options);const data=await response.json();
+ if(!response.ok)throw new Error(data.error||'Cloud job request failed.');
+ return data;
+}
+async function pollBpCloudJob(){
+ if(bpCloudPollTimer)clearTimeout(bpCloudPollTimer);
+ if(!bpCloudJob)return;
+ try{
+  const state=await bpCloudRequest();
+  bpCloudJob.status=state.status;bpCloudJob.stage=state.stage;bpCloudJob.progress=state.progress;saveBpCloudJob();
+  $('bpBuildStatus').textContent='Cloud build: '+state.status+' · '+(state.stage||'queued')+' · '+(state.progress||0)+'% complete. Progress is saved in Cloudflare.';
+  if(state.status==='completed'&&state.code){
+   $('bpBuildCode').value=state.code;$('bpBuildPreview').srcdoc=state.code;
+   if(!bpCloudJob.saved){
+    const item={title:bpCloudJob.title,date:new Date().toLocaleDateString(),stage:'Cloud AI build · completed',status:'Generated — review required'};
+    bpWorkLog.push(item);localStorage.setItem(BP_LOG_KEY,JSON.stringify(bpWorkLog));
+    saveProject(item.title,'Blueprinter AI Build',bpCloudJob.prompt+'\n\nCode:\n'+state.code,{'index.html':state.code});
+    bpCloudJob.saved=true;saveBpCloudJob();renderBpWorkDashboard();
+   }
+   $('bpBuildStatus').textContent='Cloud build completed. Code and progress saved. Review the preview before using or publishing.';
+   $('bpBuildSetup').style.display='none';return;
+  }
+  if(state.status==='failed'){$('bpBuildStatus').textContent='Cloud build failed: '+(state.error||'Unknown error');return}
+  if(state.status==='paused'){$('bpBuildStatus').textContent='Cloud build paused safely at '+(state.stage||'last checkpoint')+'. Resume whenever you are ready.';return}
+  bpCloudPollTimer=setTimeout(pollBpCloudJob,4000);
+ }catch(e){$('bpBuildStatus').textContent='Could not refresh cloud build status: '+e.message+'. Your saved cloud job can be checked again when the connection returns.';bpCloudPollTimer=setTimeout(pollBpCloudJob,12000)}
+}
+async function resumeBpCloudJob(){
+ if(!bpCloudJob)return;
+ try{await bpCloudRequest('resume','POST',{});bpCloudJob.status='queued';saveBpCloudJob();$('bpRuntimeStatus').textContent='Cloud build resumed from its last saved stage.';pollBpCloudJob()}
+ catch(e){$('bpRuntimeStatus').textContent='Could not resume cloud build: '+e.message}
+}
+$('bpPauseCloudJob').onclick=async()=>{if(!bpCloudJob){$('bpRuntimeStatus').textContent='No active cloud build to pause.';return}try{await bpCloudRequest('stop','POST',{});bpCloudJob.status='paused';saveBpCloudJob();$('bpRuntimeStatus').textContent='Cloud build paused now. Last completed stage is saved.';pollBpCloudJob()}catch(e){$('bpRuntimeStatus').textContent='Pause failed: '+e.message}};
+$('bpResumeCloudJob').onclick=resumeBpCloudJob;
+$('bpConfirmBuild').onclick=async()=>{
+ const blueprint=$('bpResult').value.trim();if(!blueprint)return;saveBpPlan(false);
+ const p=bpWorkPlan,b=$('bpConfirmBuild');b.disabled=true;b.textContent='Saving cloud build…';
+ const prompt='You are the AI development team. The owner does not plan to code; AI should implement and ask only for essential decisions/approvals. Work in small milestones, preserve working files, do not delete working work, test each milestone, and report completed/pending/blocked items. Build the first runnable milestone now and provide a continuation note. Never spend money or publish without approval. Use original work; do not copy third-party code, logos, branding, art, characters, maps, music or proprietary text.\nProject: '+($('bpName').value.trim()||'Project')+'\nType: '+$('bpType').value+'\nPlatform: '+$('bpPlatform').value+'\nScale: '+$('bpScale').value+'\nMode: '+p.mode+'\nAI schedule: '+p.aiHours+' hours/day, '+p.days+' days/week\nOwner involvement: '+p.userMinutes+' minutes/day\nDeadline preference: '+p.target+'\nWork timing: '+p.schedule+'\nPriorities: '+p.priority+'\nRules: '+p.constraints+'\n\nBlueprint:\n'+blueprint;
+ try{
+  const backendUrl=getShareBackend();
+  const response=await fetch(backendUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'job_start',prompt,projectType:$('bpType').value,output:'First milestone runnable code, tests and continuation summary',skillLevel:'Advanced'})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not start cloud build');
+  bpCloudJob={jobId:data.jobId,accessKey:data.accessKey,backendUrl,title:$('bpName').value.trim()||'Project',prompt,status:'queued',saved:false};
+  saveBpCloudJob();$('bpBuildStatus').textContent='Cloud job created. Planner, Builder and Reviewer will run in the background and save each completed stage.';
+  pollBpCloudJob();
+ }catch(e){$('bpBuildStatus').textContent='Could not start cloud build: '+e.message+'. Check that the latest Worker deployment completed.'}
+ finally{b.disabled=false;b.textContent='Save plan and start AI build'}
+};
 renderBpWorkDashboard();
 $('bpRunPreview').onclick=()=>{$('bpBuildPreview').srcdoc=$('bpBuildCode').value;$('bpBuildStatus').textContent='Preview refreshed.'};
 $('bpDownloadCode').onclick=()=>{if(!$('bpBuildCode').value.trim()){$('bpBuildStatus').textContent='Build the project first.';return}download(safeName($('bpName').value||'alex-project')+'-prototype.html',$('bpBuildCode').value,'text/html')};
