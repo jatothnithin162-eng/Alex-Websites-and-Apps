@@ -241,6 +241,7 @@ async function createBlueprint(){
   const response=await fetch(getShareBackend(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:url?'blueprint_url':'blueprint',url,idea,projectName:name,projectType:$('bpType').value,scale:$('bpScale').value,platform:$('bpPlatform').value})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Blueprint generation failed.');
   $('bpResult').value=data.blueprint||'No blueprint was returned.';
+  if($('bpResult').value.trim())estimateBlueprintTimeline();
   $('bpStatus').textContent=data.analyzed?'Website analyzed: '+(data.sourceUrl||url)+' · Review the findings and edit the blueprint below.':'AI product blueprint created · Review and edit it below.';
   return true;
  }catch(error){$('bpStatus').textContent='Could not create blueprint: '+error.message;return false}
