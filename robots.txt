@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /login.html
 
-Sitemap: https://jatothithin162-eng.github.io/Alex-Websites-and-Apps/sitemap.xml
+Sitemap: https://jatothnithin162-eng.github.io/Alex-Websites-and-Apps/sitemap.xml
