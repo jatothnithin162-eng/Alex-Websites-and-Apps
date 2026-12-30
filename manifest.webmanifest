@@ -7,5 +7,12 @@
   "background_color": "#090b10",
   "theme_color": "#090b10",
   "description": "Create websites, apps and games with Alex.",
-  "icons": []
+  "icons": [
+    {
+      "src": "./assets/alex-logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
