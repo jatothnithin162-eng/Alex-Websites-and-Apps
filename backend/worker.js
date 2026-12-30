@@ -13,31 +13,43 @@ function json(data, status = 200) {
 }
 
 async function askGemini(env, model, system, userText, maxOutputTokens = 8192) {
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/" +
-      encodeURIComponent(model) + ":generateContent?key=" +
-      encodeURIComponent(env.GEMINI_API_KEY),
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: [{ role: "user", parts: Array.isArray(userText) ? userText : [{ text: userText }] }],
-        generationConfig: { temperature: 0.25, maxOutputTokens }
-      })
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
+    encodeURIComponent(model) + ":generateContent?key=" +
+    encodeURIComponent(env.GEMINI_API_KEY);
+  const retryable = new Set([429, 500, 502, 503, 504]);
+  let lastError;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: system }] },
+          contents: [{ role: "user", parts: Array.isArray(userText) ? userText : [{ text: userText }] }],
+          generationConfig: { temperature: 0.25, maxOutputTokens }
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const error = new Error(data?.error?.message || "Gemini request failed (HTTP " + response.status + ").");
+        error.status = response.status;
+        if (!retryable.has(response.status) || attempt === 3) throw error;
+        lastError = error;
+      } else {
+        const text = (data?.candidates?.[0]?.content?.parts || [])
+          .map(part => part.text || "").join("").trim();
+        if (!text) throw new Error("Gemini returned an empty response.");
+        return text;
+      }
+    } catch (error) {
+      lastError = error;
+      if (error.status && !retryable.has(error.status)) throw error;
+      if (attempt === 3) throw error;
     }
-  );
-  const data = await response.json();
-  if (!response.ok) {
-    const message = data?.error?.message || "Gemini request failed.";
-    const error = new Error(message);
-    error.status = response.status;
-    throw error;
+    // Retry transient Gemini overload/rate-limit/server errors with bounded backoff.
+    await new Promise(resolve => setTimeout(resolve, 1000 * (2 ** attempt)));
   }
-  const text = (data?.candidates?.[0]?.content?.parts || [])
-    .map(part => part.text || "").join("").trim();
-  if (!text) throw new Error("Gemini returned an empty response.");
-  return text;
+  throw lastError || new Error("Gemini request failed after retries.");
 }
 
 function cleanCode(text) {
