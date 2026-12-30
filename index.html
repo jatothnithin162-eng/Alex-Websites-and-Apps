@@ -71,10 +71,18 @@
 <div class="twocol"><div><label class="fieldlabel" for="aiVoiceLanguage">Alex voice response language</label><select id="aiVoiceLanguage"><option value="en-IN">English</option><option value="te-IN">Telugu</option><option value="hi-IN">Hindi</option><option value="bn-IN">Bengali</option><option value="ta-IN">Tamil</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="mr-IN">Marathi</option><option value="gu-IN">Gujarati</option><option value="pa-IN">Punjabi</option><option value="ur-IN">Urdu</option><option value="or-IN">Odia</option><option value="as-IN">Assamese</option><option value="sat-IN">Santali</option><option value="lmn-IN">Lambadi / Banjara</option></select></div><div><label class="fieldlabel">Voice feedback</label><button class="btn" type="button" id="testAiVoice">Test Alex voice</button></div></div>
 <div class="notice good">Secure AI backend configured: Alex Cloudflare Worker. Your prompt is sent to the private backend, where Planner, Builder and Reviewer agents generate and review the project. Your Gemini API key stays server-side and is never stored in this browser. If generation fails, the error will be shown below.</div>
 </div>
-<div class="panel"><div class="row between"><h3>2 · Project files</h3><div class="row"><button class="btn small" id="downloadFile">Download current file</button><button class="btn small" id="downloadProject">Export project</button></div></div>
+<div class="panel" id="aiChatPanel">
+<h3>2 · Talk with Alex</h3>
+<p class="smalltext">Type a question or use voice. Alex answers in text and can speak the answer aloud in your selected language.</p>
+<label class="fieldlabel" for="aiChatInput">Ask Alex</label>
+<textarea id="aiChatInput" placeholder="Ask Alex to explain an error, improve your idea, or help plan the next build step..."></textarea>
+<div class="toolrow"><button class="btn primary" id="sendAiChat">Send to Alex</button><button class="btn" id="startAiChatVoice">🎙 Speak to Alex</button><button class="btn" id="stopAiChatVoice" disabled>Stop listening</button><button class="btn ghost" id="clearAiChat">Clear conversation</button></div>
+<div id="aiChatAnswer" class="notice" aria-live="polite">Alex's answers will appear here.</div>
+</div>
+<div class="panel"><div class="row between"><h3>3 · Project files</h3><div class="row"><button class="btn small" id="downloadFile">Download current file</button><button class="btn small" id="downloadProject">Export project</button></div></div>
 <div class="twocol"><div><label class="fieldlabel">File name</label><input class="field" id="fileName" value="index.html"><label class="fieldlabel">Code editor</label><textarea class="editor" id="codeEditor" spellcheck="false" placeholder="Generated or edited project code appears here..."></textarea><div class="toolrow"><button class="btn small primary" id="runPreview">Run live preview</button><button class="btn small" id="fixCode">Check / tidy code</button><button class="btn small" id="saveAiProject">Save project</button></div></div><div><label class="fieldlabel">Live preview</label><iframe class="preview" id="aiPreview" title="AI Mode live preview" sandbox="allow-scripts allow-forms"></iframe></div></div>
 </div>
-<div class="panel"><h3>3 · Voice commands and publishing</h3><p class="smalltext">Use voice input for prompts where browser speech recognition is supported. Download generated files to your device. Publishing to a custom host needs a connected deployment provider and its authorization.</p><div class="toolrow"><button class="btn" id="publishInfo">Publishing options</button><button class="btn" id="apiSetup">API connection settings</button></div><div id="aiMessage" class="smalltext" aria-live="polite"></div></div>
+<div class="panel"><h3>4 · Voice commands and publishing</h3><p class="smalltext">Use voice input for prompts where browser speech recognition is supported. Download generated files to your device. Publishing to a custom host needs a connected deployment provider and its authorization.</p><div class="toolrow"><button class="btn" id="publishInfo">Publishing options</button><button class="btn" id="apiSetup">API connection settings</button></div><div id="aiMessage" class="smalltext" aria-live="polite"></div></div>
 </section>
 
 <section class="view" id="view-human">
@@ -191,6 +199,51 @@ function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;',
 $('accountBtn').onclick=()=>location.href='./login.html';renderProjects();
 $('apiSetup').onclick=()=>{showView('plugins');notify('providerStatus','Add the deployed Alex AI Worker URL here, save it, then test the connection. The Gemini key must stay in Cloudflare/GitHub Secrets, never in this page.');$('backendUrl').focus()};
 $('generateBtn').onclick=async()=>{const prompt=$('aiPrompt').value.trim();if(!prompt){notify('aiMessage','Enter your project description first.');return}const backendUrl=getAlexBackendUrl();if(!backendUrl){notify('aiMessage','Connect the secure AI backend first. Opening the backend settings now.');showView('plugins');notify('providerStatus','Paste your deployed https://…workers.dev URL, save it, then test the connection. The Gemini API key must be stored as a Cloudflare Worker secret.');$('backendUrl').focus();return}const b=$('generateBtn');b.disabled=true;b.textContent='Generating…';try{const r=await fetch(backendUrl.replace(/\/$/,''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,skillLevel:$('aiLevel').value,projectType:$('aiType').value,output:$('aiOutput').value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Backend returned HTTP '+r.status);if(!data.code)throw new Error('No project code returned');$('codeEditor').value=data.code;$('fileName').value='index.html';const agentNames=(data.agents||[]).map(a=>a.name+' ✓').join(' · ');const spoken='Your project is generated. '+(agentNames?'The '+agentNames.replace(/ ✓/g,'')+' have finished. ':'')+'Review the preview, then save or export.';notify('aiMessage','AI build complete. '+(agentNames?'Agents: '+agentNames+'. ':'')+(data.note||'Review the preview, then save or export.'));speakAiMode(spoken);$('runPreview').click()}catch(e){notify('aiMessage','Generation failed: '+e.message+'. Check the Worker URL, deployment and Gemini quota.')}finally{b.disabled=false;b.textContent='Generate project files'}};
+let aiChatHistory=[];
+let aiChatRecognition=null;
+function speakAiAnswer(text){
+ if(!('speechSynthesis'in window)){notify('aiMessage','Text answer is ready, but speech output is unavailable in this browser.');return}
+ window.speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang=$('aiVoiceLanguage').value;
+ const prefix=utterance.lang.split('-')[0];
+ const matches=window.speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(prefix));
+ utterance.voice=matches[0]||null;
+ window.speechSynthesis.speak(utterance);
+}
+async function sendAiChat(){
+ const message=$('aiChatInput').value.trim();
+ if(!message){notify('aiChatAnswer','Type or speak a question first.');return}
+ const button=$('sendAiChat');button.disabled=true;button.textContent='Alex is thinking…';
+ notify('aiChatAnswer','Alex is preparing an answer…');
+ try{
+  const response=await fetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'chat',message,language:$('aiVoiceLanguage').value,history:aiChatHistory.slice(-12)})});
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'AI request failed');
+  if(!data.reply)throw new Error('The AI backend returned an empty answer.');
+  aiChatHistory.push({role:'user',text:message},{role:'assistant',text:data.reply});
+  $('aiChatInput').value='';
+  notify('aiChatAnswer',data.reply);
+  speakAiAnswer(data.reply);
+ }catch(error){notify('aiChatAnswer','Alex connection error: '+error.message)}
+ finally{button.disabled=false;button.textContent='Send to Alex'}
+}
+$('sendAiChat').onclick=sendAiChat;
+$('aiChatInput').addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendAiChat()}});
+$('startAiChatVoice').onclick=()=>{
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){notify('aiChatAnswer','Voice recognition is not supported in this browser. Use the text box instead.');return}
+ if(aiChatRecognition){aiChatRecognition.stop();aiChatRecognition=null}
+ const recognition=new SpeechRecognition();aiChatRecognition=recognition;
+ recognition.lang=$('aiVoiceLanguage').value;recognition.continuous=false;recognition.interimResults=true;
+ recognition.onresult=event=>{let transcript='';for(let i=0;i<event.results.length;i++)transcript+=event.results[i][0].transcript;$('aiChatInput').value=transcript};
+ recognition.onerror=event=>notify('aiChatAnswer','Voice input error: '+event.error+'. You can type your question instead.');
+ recognition.onend=()=>{$('startAiChatVoice').disabled=false;$('stopAiChatVoice').disabled=true;if(aiChatRecognition===recognition)aiChatRecognition=null;if($('aiChatInput').value.trim())sendAiChat()};
+ recognition.start();$('startAiChatVoice').disabled=true;$('stopAiChatVoice').disabled=false;
+ notify('aiChatAnswer','Listening. Speak your question now.');
+};
+$('stopAiChatVoice').onclick=()=>{if(aiChatRecognition)aiChatRecognition.stop()};
+$('clearAiChat').onclick=()=>{aiChatHistory=[];window.speechSynthesis?.cancel();$('aiChatInput').value='';notify('aiChatAnswer','New AI conversation started.')};
 $('runPreview').onclick=()=>{const doc=$('codeEditor').value;$('aiPreview').srcdoc=doc;notify('aiMessage','Preview refreshed. Review the result before exporting.')};
 $('fixCode').onclick=()=>{let c=$('codeEditor').value;if(!c.trim()){notify('aiMessage','There is no code to inspect.');return}const checks=[];if(!/<html[\s>]/i.test(c))checks.push('No html root tag detected.');if(!/<meta[^>]+viewport/i.test(c))checks.push('Responsive viewport metadata is missing.');if(!/<title[\s>]/i.test(c))checks.push('A page title is missing.');if(!/<\/html>/i.test(c))checks.push('Closing html tag is missing.');notify('aiMessage',checks.length?'Review suggestions: '+checks.join(' '):'Basic HTML structure checks passed. This is not a full security or bug-fix audit.')};
 $('downloadFile').onclick=()=>download($('fileName').value||'index.html',$('codeEditor').value,'text/html');$('downloadProject').onclick=()=>{const files={'index.html':$('codeEditor').value};download('alex-project.json',JSON.stringify({name:$('aiPrompt').value.slice(0,60)||'Alex project',files},null,2),'application/json')};
