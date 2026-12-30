@@ -31,7 +31,18 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           test -n "$CLOUDFLARE_API_TOKEN" || (echo "Missing CLOUDFLARE_API_TOKEN" && exit 1)
-          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "Missing CLOUDFLARE_ACCOUNT_ID" && exit 1)
           test -n "$GEMINI_API_KEY" || (echo "Missing GEMINI_API_KEY" && exit 1)
+          if [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            ACCOUNTS="$(curl -fsS https://api.cloudflare.com/client/v4/accounts -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")"
+            for ACCOUNT in $(printf '%s' "$ACCOUNTS" | jq -r '.result[].id'); do
+              SCRIPTS="$(curl -fsS "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/workers/scripts" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")"
+              if printf '%s' "$SCRIPTS" | jq -e '.result[]? | select(.id == "alex-websites-and-apps")' >/dev/null; then
+                CLOUDFLARE_ACCOUNT_ID="$ACCOUNT"
+                break
+              fi
+            done
+          fi
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || (echo "Could not identify the Cloudflare account for alex-websites-and-apps" && exit 1)
+          echo "CLOUDFLARE_ACCOUNT_ID=$CLOUDFLARE_ACCOUNT_ID" >> "$GITHUB_ENV"
           printf '%s' "$GEMINI_API_KEY" | npx wrangler secret put GEMINI_API_KEY
           npx wrangler deploy
