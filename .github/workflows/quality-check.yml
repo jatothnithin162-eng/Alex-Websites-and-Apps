@@ -1,0 +1,79 @@
+name: Alex workspace quality checks
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Validate app files and inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import json
+          import subprocess
+          import tempfile
+
+          root = Path(".")
+          required = ["index.html", "login.html", "manifest.webmanifest",
+                      "robots.txt", "sitemap.xml", "assets/alex-logo.svg"]
+          missing = [p for p in required if not (root / p).is_file()]
+          if missing:
+              raise SystemExit("Missing required files: " + ", ".join(missing))
+
+          manifest = json.loads((root / "manifest.webmanifest").read_text())
+          for icon in manifest.get("icons", []):
+              icon_path = (root / icon["src"]).resolve()
+              if not icon_path.is_file():
+                  raise SystemExit("Manifest icon not found: " + icon["src"])
+
+          class ScriptParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.scripts = []
+                  self.current = None
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      attrs = dict(attrs)
+                      if "src" not in attrs:
+                          self.current = {"module": attrs.get("type") == "module", "code": ""}
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current["code"] += data
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      self.scripts.append(self.current)
+                      self.current = None
+
+          for html_file in ("index.html", "login.html"):
+              parser = ScriptParser()
+              parser.feed((root / html_file).read_text())
+              for number, script in enumerate(parser.scripts, 1):
+                  suffix = ".mjs" if script["module"] else ".js"
+                  with tempfile.NamedTemporaryFile("w", suffix=suffix, delete=False) as f:
+                      f.write(script["code"])
+                      filename = f.name
+                  result = subprocess.run(["node", "--check", filename], capture_output=True, text=True)
+                  Path(filename).unlink(missing_ok=True)
+                  if result.returncode:
+                      raise SystemExit(f"JavaScript syntax error in {html_file} inline script {number}:\\n{result.stderr}")
+
+          print("Required files, manifest JSON/icons and inline JavaScript syntax passed.")
+          PY
