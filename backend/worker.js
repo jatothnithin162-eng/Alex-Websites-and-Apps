@@ -304,6 +304,27 @@ export default {
         );
         return json({ blueprint: result, sourceUrl, analyzed: !!sourceUrl, model: env.GEMINI_MODEL || "gemini-3.5-flash-lite" });
       }
+      if (body.mode === "edit_project") {
+        const changeRequest = String(body.changeRequest || "").trim();
+        const existingCode = String(body.code || "").trim();
+        const projectType = String(body.projectType || "Website").slice(0,80);
+        if (!changeRequest) return json({ error: "Describe what you want Alex to change." }, 400);
+        if (!existingCode) return json({ error: "Generate or paste project code before requesting changes." }, 400);
+        if (changeRequest.length > 12000) return json({ error: "Change request is too long." }, 413);
+        if (existingCode.length > 900000) return json({ error: "Project code is too large to edit in one request." }, 413);
+        const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+        const updated = await askGemini(
+          env, model,
+          "You are Alex, a senior software engineer editing an existing " + projectType + " project. Apply the user's requested changes to the supplied code. Preserve all existing working features unless the user explicitly asks to remove or replace them. Fix related bugs, keep the result responsive and accessible, and do not claim unconfigured services are live. Return ONLY one complete runnable HTML document with inline CSS and JavaScript. No Markdown fences or commentary.",
+          "USER CHANGE REQUEST:\n" + changeRequest + "\n\nCURRENT PROJECT HTML:\n" + cleanCode(existingCode),
+          8192
+        );
+        const code = cleanCode(updated);
+        if (!/^<!doctype html|^<html/i.test(code)) {
+          return json({ error: "Alex could not return a complete updated HTML project. Try a smaller change request." }, 502);
+        }
+        return json({ code, mode: "edit_project", projectType, updated: true });
+      }
       if (body.mode === "chat") {
         const message = String(body.message || "").trim();
         if (!message) return json({ error: "Write or speak a message first." }, 400);
