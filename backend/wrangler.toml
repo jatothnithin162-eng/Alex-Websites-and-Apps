@@ -1,3 +1,11 @@
-name = "alex-ai-backend"
+name = "alex-websites-and-apps"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "ALEX_JOBS"
+class_name = "AlexJobStore"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["AlexJobStore"]
