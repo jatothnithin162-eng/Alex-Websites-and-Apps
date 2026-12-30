@@ -80,7 +80,7 @@
 <div id="aiChatAnswer" class="notice" aria-live="polite">Alex's answers will appear here.</div>
 </div>
 <div class="panel"><div class="row between"><h3>3 · Project files</h3><div class="row"><button class="btn small" id="downloadFile">Download current file</button><button class="btn small" id="downloadProject">Export project</button></div></div>
-<div class="twocol"><div><label class="fieldlabel">File name</label><input class="field" id="fileName" value="index.html"><label class="fieldlabel">Code editor</label><textarea class="editor" id="codeEditor" spellcheck="false" placeholder="Generated or edited project code appears here..."></textarea><div class="toolrow"><button class="btn small primary" id="runPreview">Run live preview</button><button class="btn small" id="fixCode">Check / tidy code</button><button class="btn small" id="saveAiProject">Save project</button></div></div><div><label class="fieldlabel">Live preview</label><iframe class="preview" id="aiPreview" title="AI Mode live preview" sandbox="allow-scripts allow-forms"></iframe></div></div>
+<div class="twocol"><div><label class="fieldlabel">File name</label><input class="field" id="fileName" value="index.html"><label class="fieldlabel">Code editor</label><textarea class="editor" id="codeEditor" spellcheck="false" placeholder="Generated or edited project code appears here..."></textarea><div class="toolrow"><button class="btn small primary" id="runPreview">Run live preview</button><button class="btn small" id="fixCode">AI fix code</button><button class="btn small" id="saveAiProject">Save project</button></div><label class="fieldlabel" for="aiChangeRequest">Tell Alex what to change in this project</label><textarea id="aiChangeRequest" placeholder="Example: Change the theme to dark blue, add a login screen, fix the menu button, add levels and a restart button..."></textarea><div class="toolrow"><button class="btn primary" id="applyAiChanges">Apply changes with Alex</button></div></div><div><label class="fieldlabel">Live preview</label><iframe class="preview" id="aiPreview" title="AI Mode live preview" sandbox="allow-scripts allow-forms"></iframe></div></div>
 </div>
 <div class="panel"><h3>4 · Voice commands and publishing</h3><p class="smalltext">Use voice input for prompts where browser speech recognition is supported. Download generated files to your device. Publishing to a custom host needs a connected deployment provider and its authorization.</p><div class="toolrow"><button class="btn" id="publishInfo">Publishing options</button><button class="btn" id="apiSetup">API connection settings</button></div><div id="aiMessage" class="smalltext" aria-live="polite"></div></div>
 </section>
@@ -244,8 +244,24 @@ $('startAiChatVoice').onclick=()=>{
 };
 $('stopAiChatVoice').onclick=()=>{if(aiChatRecognition)aiChatRecognition.stop()};
 $('clearAiChat').onclick=()=>{aiChatHistory=[];window.speechSynthesis?.cancel();$('aiChatInput').value='';notify('aiChatAnswer','New AI conversation started.')};
-$('runPreview').onclick=()=>{const doc=$('codeEditor').value;$('aiPreview').srcdoc=doc;notify('aiMessage','Preview refreshed. Review the result before exporting.')};
-$('fixCode').onclick=()=>{let c=$('codeEditor').value;if(!c.trim()){notify('aiMessage','There is no code to inspect.');return}const checks=[];if(!/<html[\s>]/i.test(c))checks.push('No html root tag detected.');if(!/<meta[^>]+viewport/i.test(c))checks.push('Responsive viewport metadata is missing.');if(!/<title[\s>]/i.test(c))checks.push('A page title is missing.');if(!/<\/html>/i.test(c))checks.push('Closing html tag is missing.');notify('aiMessage',checks.length?'Review suggestions: '+checks.join(' '):'Basic HTML structure checks passed. This is not a full security or bug-fix audit.')};
+$('runPreview').onclick=()=>{const doc=$('codeEditor').value;if(!doc.trim()){notify('aiMessage','Generate or enter project code first.');return}$('aiPreview').srcdoc=doc;notify('aiMessage','Preview refreshed. Review the result before exporting.')};
+async function applyAiProjectChange(request){
+ const code=$('codeEditor').value.trim();
+ if(!code){notify('aiMessage','Generate or paste project code first.');return}
+ const button=$('applyAiChanges');if(button.disabled)return;
+ button.disabled=true;button.textContent='Alex is updating…';notify('aiMessage','Alex is applying your requested changes. Your current code will be replaced only after a complete updated project is returned.');
+ try{
+  const r=await fetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'edit_project',changeRequest:request,code,projectType:$('aiType').value})});
+  const data=await r.json();if(!r.ok)throw new Error(data.error||'AI edit failed (HTTP '+r.status+').');
+  if(!data.code)throw new Error('Alex did not return updated project code.');
+  $('codeEditor').value=data.code;$('aiPreview').srcdoc=data.code;
+  notify('aiMessage','Changes applied. Preview refreshed. Review the result, then save or download your updated project.');
+  speakAiMode('I have applied your requested project changes. Please review the preview.');
+ }catch(e){notify('aiMessage','Could not apply changes: '+e.message)}
+ finally{button.disabled=false;button.textContent='Apply changes with Alex'}
+}
+$('applyAiChanges').onclick=()=>{const request=$('aiChangeRequest').value.trim();if(!request){notify('aiMessage','Describe what you want Alex to change first.');return}applyAiProjectChange(request)};
+$('fixCode').onclick=()=>applyAiProjectChange('Review this complete project, identify and fix obvious HTML, CSS, JavaScript, responsive layout, accessibility and interaction bugs. Preserve all existing features and return a working corrected version.');
 $('downloadFile').onclick=()=>download($('fileName').value||'index.html',$('codeEditor').value,'text/html');$('downloadProject').onclick=()=>{const files={'index.html':$('codeEditor').value};download('alex-project.json',JSON.stringify({name:$('aiPrompt').value.slice(0,60)||'Alex project',files},null,2),'application/json')};
 $('saveAiProject').onclick=()=>{if(!$('codeEditor').value.trim()){notify('aiMessage','Generate or enter code first.');return}saveProject($('aiPrompt').value.slice(0,70)||'AI project','AI Mode',$('codeEditor').value,{[$('fileName').value]:$('codeEditor').value});notify('aiMessage','Project saved in this browser.')};
 $('clearPrompt').onclick=()=>{$('aiPrompt').value='';$('codeEditor').value='';$('aiPreview').srcdoc='';notify('aiMessage','Workspace cleared.')};
