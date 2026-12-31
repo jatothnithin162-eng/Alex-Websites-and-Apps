@@ -108,7 +108,7 @@ jobs:
           const assert = require('node:assert/strict');
           const source = fs.readFileSync('index.html', 'utf8');
           const start = source.indexOf('function composeAiPreview(files){');
-          const end = source.indexOf("\\n$('generateBtn')", start);
+          const end = source.indexOf("$('generateBtn').onclick", start);
           assert(start >= 0 && end > start, 'Could not locate the live preview composer in index.html.');
           const compose = new Function(source.slice(start, end) + '; return composeAiPreview;')();
           const files = JSON.parse(fs.readFileSync('/tmp/alex-multifile-response.json', 'utf8')).files;
