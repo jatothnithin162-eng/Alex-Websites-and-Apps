@@ -372,7 +372,7 @@ export default {
         );
         const draft = await askGemini(
           env, model,
-          "You are Alex Builder Agent. Return ONLY valid JSON, no Markdown fences, with exactly this shape: {\\"files\\":{\\"index.html\\":\\"...\\",\\"styles.css\\":\\"...\\",\\"app.js\\":\\"...\\"}}. Generate a complete runnable browser project split into separate HTML, CSS and JavaScript files. Use relative paths styles.css and app.js in index.html. Do not use React, npm, external build tools, or unconfigured services. Include all code as JSON strings and escape JSON correctly. Make all controls work.",
+          "You are Alex Builder Agent. Return ONLY valid JSON with no Markdown fences. The JSON must contain a "files" object with "index.html", "styles.css", and "app.js" string properties. Generate a complete runnable browser project split into separate HTML, CSS and JavaScript files. Use relative paths styles.css and app.js in index.html. Do not use React, npm, external build tools, or unconfigured services. Escape JSON strings correctly and make all controls work.",
           "Implementation brief:\\n" + brief + "\\nUser request:\\n" + prompt,
           8192
         );
