@@ -491,7 +491,54 @@ $('bpChangeLogo').onclick=()=>{$('bpLogoUrl').value=bpBrandIdentity.logoUrl||'';
 $('bpSaveName').onclick=()=>{const name=$('bpBrandName').value.trim();if(!name){$('bpNameStatus').textContent='Enter a website or app name.';return}bpBrandIdentity.name=name;$('bpName').value=name;$('bpNameStatus').textContent='Project name saved.';$('bpNamePanel').style.display='none'};
 $('bpPreviewLogo').onclick=()=>{const url=$('bpLogoUrl').value.trim();if(!url){$('bpLogoStatus').textContent='Paste a public image URL first.';return}$('bpLogoPreview').src=url;$('bpLogoPreviewWrap').style.display='block';$('bpLogoStatus').textContent='Check that this is the correct logo.'};
 $('bpSaveLogo').onclick=()=>{bpBrandIdentity.logoUrl=$('bpLogoUrl').value.trim();$('bpLogoStatus').textContent=bpBrandIdentity.logoUrl?'Logo URL saved for this build.':'Logo cleared; Alex will create an original logo during the build.';$('bpLogoPanel').style.display='none'};
-$('bpResultBuild').onclick=()=>{if(!$('bpResult').value.trim()){$('bpResultActionStatus').textContent='Create a blueprint first.';return}if(!bpBrandIdentity.name){$('bpChangeName').click();$('bpNameStatus').textContent='Set and save the project name first.';return}openBpBuildSetup()};
+function routeBlueprintBuild(){
+ const blueprint=$('bpResult').value.trim();
+ if(!blueprint){$('bpResultActionStatus').textContent='Create a blueprint first.';return}
+ const name=bpBrandIdentity.name||$('bpName').value.trim();
+ if(!name){$('bpChangeName').click();$('bpNameStatus').textContent='Set and save the project name first.';return}
+ const scale=$('bpScale').value,type=$('bpType').value;
+ const isLarge=/Large-scale|Enterprise/i.test(scale);
+ if(isLarge){
+  const category=/Game/i.test(type)?'Game':(/Mobile|application|app/i.test(type)?'App':'Website');
+  $('humanTitle').value=name;
+  $('humanCategory').value=category;
+  $('humanNotes').value='BLUEPRINTER MASTER BLUEPRINT\\n\\n'+blueprint+'\\n\\nHUMAN MODE BUILD RULES\\nBuild this project in modules and milestones. Keep a working project file set, track dependencies and decisions, integrate modules incrementally, and test each milestone before moving forward. Do not mark a feature complete until it has been implemented and tested.';
+  $('humanFileName').value='BLUEPRINT.md';
+  $('humanEditor').value=$('humanNotes').value;
+  $('humanMilestone').value='1. Requirements and scope';
+  $('humanBlockers').value='Track external APIs, credentials, hosting, budget and permissions here. Do not place secrets in project files.';
+  const stages=[
+   ['Confirm product requirements, users and acceptance criteria','Planning & product requirements'],
+   ['Create the complete screen map and user journeys','UI / UX design'],
+   ['Define system architecture, modules and technology stack','Backend & APIs'],
+   ['Design database, permissions and security rules','Database & security'],
+   ['Build the frontend foundation and navigation','Frontend engineering'],
+   ['Implement core backend services and APIs','Backend & APIs'],
+   ['Build the main features module by module','Frontend engineering'],
+   ['Integrate modules and external services','Backend & APIs'],
+   ['Run functional, responsive, performance and security tests','Testing & quality'],
+   ['Prepare deployment, monitoring and maintenance','Deployment & operations']
+  ];
+  for(const [title,discipline] of stages){
+   const taskTitle=name+' — '+title;
+   if(!humanTasks.some(t=>t.title===taskTitle))humanTasks.push({id:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),title:taskTitle,discipline,priority:'High',status:'To do'});
+  }
+  persistHumanTasks();refreshHumanTasks();
+  $('humanTools').textContent='Large project imported from Blueprinter. '+stages.length+' staged build tasks added to Human Mode.';
+  $('saveHuman').click();
+  showView('human');
+  $('humanStatus').textContent='Human Mode project created from Blueprinter. Build the project module by module; update each task status as work is completed.';
+  return;
+ }
+ $('aiPrompt').value='Build this small project from the approved Blueprinter specification. Create a complete, working first version. Preserve all requirements and include responsive design, functional interactions, validation and clear error states.\\n\\nProject: '+name+'\\nProject type: '+type+'\\nPlatform: '+$('bpPlatform').value+'\\n\\nFULL BLUEPRINT\\n'+blueprint;
+ $('aiType').value=/Game/i.test(type)?'Game':(/Mobile/i.test(type)?'Mobile app':(/Web application|Full platform/i.test(type)?'Web app':'Website'));
+ $('aiOutput').value='HTML, CSS and JavaScript';
+ showView('ai');
+ $('aiMessage').textContent='Small project sent to AI Mode. Alex is generating the project now.';
+ $('generateBtn').click();
+}
+$('bpResultBuild').onclick=routeBlueprintBuild;
+$('bpBuild').onclick=routeBlueprintBuild;
 $('copyBlueprintAgain').onclick=()=>copyBlueprintText($('bpResult').value,'bpExportStatus');
 function makePortableBuildPrompt(){
  const blueprint=$('bpResult').value.trim();
