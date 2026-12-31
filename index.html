@@ -216,12 +216,16 @@ $("newProjectFile").onclick=()=>{syncAiCurrentFile();const name=prompt("New file
 $("codeEditor").addEventListener("input",syncAiCurrentFile);
 function composeAiPreview(files){
  let html=files["index.html"]||"";if(!html.trim())return "";
- for(const [name,content] of Object.entries(files)){
-  if(/\\.css$/i.test(name)){const base=name.split("/").pop();html=html.replace(new RegExp('<link\\b(?=[^>]*href=["\\']'+base.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$('generateBtn').onclick=async()=>{")+'["\\'])[^>]*>',"gi"),"<style>"+content.replace(/<\\/style/gi,"<\\\\/style")+"</style>")}
- }
- for(const [name,content] of Object.entries(files)){
-  if(/\\.js$/i.test(name)){const base=name.split("/").pop();html=html.replace(new RegExp('<script\\b(?=[^>]*src=["\\']'+base.replace(/[.*+?^${}()|[\\]\\\\]/g,"\\\\$('generateBtn').onclick=async()=>{")+'["\\'])[^>]*>\\s*<\\/script>',"gi"),"<script>"+content.replace(/<\\/script/gi,"<\\\\/script")+"<\\/script>")}
- }
+ html=html.replace(/<link\\b[^>]*>/gi,tag=>{
+  const match=tag.match(/href=["']([^"']+)["']/i);if(!match)return tag;
+  const base=match[1].split("/").pop();const entry=Object.entries(files).find(([name])=>name.split("/").pop()===base&&/\\.css$/i.test(name));
+  return entry?"<style>"+entry[1].replace(/<\\/style/gi,"<\\\\/style")+"</style>":tag;
+ });
+ html=html.replace(/<script\\b[^>]*src=["'][^"']+["'][^>]*>\\s*<\\/script>/gi,tag=>{
+  const match=tag.match(/src=["']([^"']+)["']/i);if(!match)return tag;
+  const base=match[1].split("/").pop();const entry=Object.entries(files).find(([name])=>name.split("/").pop()===base&&/\\.js$/i.test(name));
+  return entry?"<script>"+entry[1].replace(/<\\/script/gi,"<\\\\/script")+"</script>":tag;
+ });
  return html;
 }
 $('generateBtn').onclick=async()=>{const prompt=$('aiPrompt').value.trim();if(!prompt){notify('aiMessage','Enter your project description first.');return}const backendUrl=getAlexBackendUrl();if(!backendUrl){notify('aiMessage','Connect the secure AI backend first. Opening the backend settings now.');showView('plugins');notify('providerStatus','Paste your deployed https://…workers.dev URL, save it, then test the connection. The Gemini API key must be stored as a Cloudflare Worker secret.');$('backendUrl').focus();return}const b=$('generateBtn');b.disabled=true;b.textContent='Generating…';try{const r=await fetch(backendUrl.replace(/\/$/,''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,skillLevel:$('aiLevel').value,projectType:$('aiType').value,output:$('aiOutput').value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Backend returned HTTP '+r.status);if(data.files&&typeof data.files==="object"){setAiProjectFiles(data.files,"index.html")}else if(data.code){setAiProjectFiles({"index.html":data.code},"index.html")}else throw new Error('No project files returned');const previewCode=composeAiPreview(aiProjectFiles);activeProjectId=null;saveProject(prompt.slice(0,70)||'AI project',$('aiType').value,previewCode,aiProjectFiles);const agentNames=(data.agents||[]).map(a=>a.name+' ✓').join(' · ');const spoken='Your project is generated. '+(agentNames?'The '+agentNames.replace(/ ✓/g,'')+' have finished. ':'')+'Review the preview, then save or export.';notify('aiMessage','AI build complete. '+(agentNames?'Agents: '+agentNames+'. ':'')+(data.note||'Review the preview, then save or export.'));speakAiMode(spoken);$('runPreview').click()}catch(e){notify('aiMessage','Generation failed: '+e.message+'. Check the Worker URL, deployment and Gemini quota.')}finally{b.disabled=false;b.textContent='Generate project files'}};
