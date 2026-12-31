@@ -84,7 +84,7 @@ jobs:
           echo "AI generation returned a complete HTML document and all three agents completed."
       - name: Verify multi-file project generation
         env:
-          WORKER_URL: https://alex-websites-and-apps.jatothinithin162.workers.dev
+          WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
         run: |
           jq -n '{prompt:"Create a small responsive website with a heading, a button and a short description.",projectType:"Website",output:"Multi-file browser project (HTML, CSS and JavaScript)",skillLevel:"Beginner"}' > /tmp/alex-multifile-request.json
           HTTP_CODE="$(curl -sS --retry 2 --retry-delay 2 --retry-all-errors \
