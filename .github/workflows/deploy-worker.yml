@@ -101,6 +101,27 @@ jobs:
           jq -e '.agents | length == 3' /tmp/alex-multifile-response.json >/dev/null
           echo "Multi-file generation returned index.html, styles.css and app.js through all three agents."
 
+      - name: Verify multi-file preview composition
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const source = fs.readFileSync('index.html', 'utf8');
+          const start = source.indexOf('function composeAiPreview(files){');
+          const end = source.indexOf("\\n$('generateBtn')", start);
+          assert(start >= 0 && end > start, 'Could not locate the live preview composer in index.html.');
+          const compose = new Function(source.slice(start, end) + '; return composeAiPreview;')();
+          const files = JSON.parse(fs.readFileSync('/tmp/alex-multifile-response.json', 'utf8')).files;
+          const preview = compose(files);
+          assert(preview.includes('<style>'), 'Preview did not inline the linked CSS file.');
+          assert(preview.includes('<script>'), 'Preview did not inline the linked JavaScript file.');
+          assert(preview.includes(files['styles.css'].slice(0, 40)), 'Preview is missing CSS content.');
+          assert(preview.includes(files['app.js'].slice(0, 40)), 'Preview is missing JavaScript content.');
+          assert(!/<link\\b[^>]*href=["'][^"']*styles\\.css/i.test(preview), 'Preview still references external styles.css.');
+          assert(!/<script\\b[^>]*src=["'][^"']*app\\.js/i.test(preview), 'Preview still references external app.js.');
+          console.log('Multi-file preview composition passed: index.html contains the generated CSS and JavaScript.');
+          NODE
+
       - name: Verify AI can edit an existing project
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
