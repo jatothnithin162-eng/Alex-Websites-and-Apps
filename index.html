@@ -216,15 +216,15 @@ $("newProjectFile").onclick=()=>{syncAiCurrentFile();const name=prompt("New file
 $("codeEditor").addEventListener("input",syncAiCurrentFile);
 function composeAiPreview(files){
  let html=files["index.html"]||"";if(!html.trim())return "";
- html=html.replace(/<link\\b[^>]*>/gi,tag=>{
+ html=html.replace(/<link\b[^>]*>/gi,tag=>{
   const match=tag.match(/href=["']([^"']+)["']/i);if(!match)return tag;
-  const base=match[1].split("/").pop();const entry=Object.entries(files).find(([name])=>name.split("/").pop()===base&&/\\.css$/i.test(name));
-  return entry?"<style>"+entry[1].replace(/<\\/style/gi,"<\\\\/style")+"</style>":tag;
+  const base=match[1].split("/").pop();const entry=Object.entries(files).find(([name])=>name.split("/").pop()===base&&/\.css$/i.test(name));
+  return entry?"<style>"+entry[1].replace(/<\/style/gi,"<\\/style")+"</style>":tag;
  });
- html=html.replace(/<script\\b[^>]*src=["'][^"']+["'][^>]*>\\s*<\\/script>/gi,tag=>{
+ html=html.replace(/<script\b[^>]*src=["'][^"']+["'][^>]*>\s*<\/script>/gi,tag=>{
   const match=tag.match(/src=["']([^"']+)["']/i);if(!match)return tag;
-  const base=match[1].split("/").pop();const entry=Object.entries(files).find(([name])=>name.split("/").pop()===base&&/\\.js$/i.test(name));
-  return entry?"<script>"+entry[1].replace(/<\\/script/gi,"<\\\\/script")+"</script>":tag;
+  const base=match[1].split("/").pop();const entry=Object.entries(files).find(([name])=>name.split("/").pop()===base&&/\.js$/i.test(name));
+  return entry?"<script>"+entry[1].replace(/<\/script/gi,"<\\/script")+"</script>":tag;
  });
  return html;
 }
