@@ -224,7 +224,7 @@ function composeAiPreview(files){
  html=html.replace(/<script\b[^>]*src=["'][^"']+["'][^>]*>\s*<\/script>/gi,tag=>{
   const match=tag.match(/src=["']([^"']+)["']/i);if(!match)return tag;
   const base=match[1].split("/").pop();const entry=Object.entries(files).find(([name])=>name.split("/").pop()===base&&/\.js$/i.test(name));
-  return entry?"<script>"+entry[1].replace(/<\/script/gi,"<\\/script")+"</script>":tag;
+  return entry?"<script>"+entry[1].replace(/<\/script/gi,"<\\/script")+"</scr"+"ipt>":tag;
  });
  return html;
 }
