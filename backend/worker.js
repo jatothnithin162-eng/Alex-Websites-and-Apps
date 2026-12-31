@@ -363,6 +363,47 @@ export default {
       }
 
       const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+      if (output.toLowerCase().includes("multi-file")) {
+        const brief = await askGemini(
+          env, model,
+          "You are Alex Planner Agent. Create a concise implementation brief for a small, runnable multi-file browser project. Specify screens, behavior, responsive design and file structure.",
+          "Project type: " + projectType + "\nSkill level: " + skillLevel + "\nRequest: " + prompt,
+          1600
+        );
+        const draft = await askGemini(
+          env, model,
+          "You are Alex Builder Agent. Return ONLY valid JSON, no Markdown fences, with exactly this shape: {\\"files\\":{\\"index.html\\":\\"...\\",\\"styles.css\\":\\"...\\",\\"app.js\\":\\"...\\"}}. Generate a complete runnable browser project split into separate HTML, CSS and JavaScript files. Use relative paths styles.css and app.js in index.html. Do not use React, npm, external build tools, or unconfigured services. Include all code as JSON strings and escape JSON correctly. Make all controls work.",
+          "Implementation brief:\\n" + brief + "\\nUser request:\\n" + prompt,
+          8192
+        );
+        const reviewed = await askGemini(
+          env, model,
+          "You are Alex Reviewer Agent. Review the supplied multi-file project JSON for consistency, correct relative paths, syntax and working interactions. Return ONLY valid JSON with the same {files:{...}} shape. Preserve all files and fix issues. No Markdown fences.",
+          draft,
+          8192
+        );
+        let parsed;
+        try { parsed = JSON.parse(reviewed.replace(/^\\u0060\\u0060\\u0060(?:json)?\\s*/i,"").replace(/\\s*\\u0060\\u0060\\u0060\\s*$/,"")); }
+        catch { return json({error:"Multi-file reviewer returned invalid JSON. Try generating again."},502); }
+        const files = parsed && parsed.files && typeof parsed.files === "object" ? parsed.files : null;
+        if (!files || !files["index.html"] || !files["styles.css"] || !files["app.js"]) {
+          return json({error:"Multi-file project must include index.html, styles.css and app.js."},502);
+        }
+        const cleanFiles = {};
+        for (const [name, value] of Object.entries(files)) {
+          if (!/^[a-zA-Z0-9._/-]{1,100}$/.test(name) || name.includes("..") || typeof value !== "string" || value.length > 250000) {
+            return json({error:"The generated project contains an invalid file path or oversized file."},502);
+          }
+          cleanFiles[name] = value;
+        }
+        if (Object.keys(cleanFiles).length > 20) return json({error:"Multi-file project exceeds the 20-file limit."},502);
+        return json({files:cleanFiles, model, projectType, agents:[
+          {name:"Planner Agent",status:"completed"},
+          {name:"Builder Agent",status:"completed"},
+          {name:"Reviewer Agent",status:"completed"}
+        ], note:"Multi-file browser project generated. Files are stored in this browser's project workspace; npm/React builds and native APK builds are not included."});
+      }
+
       const brief = await askGemini(
         env, model,
         "You are Alex Planner Agent, a senior product architect. Convert the user's request into a concise, actionable implementation brief. Include user goals, screens, core interactions, visual direction, accessibility, responsive behavior, and technical constraints. For game requests, specify a playable browser game loop, controls, scoring or objectives, and restart behavior. Do not write code. Do not claim external services are configured.",
