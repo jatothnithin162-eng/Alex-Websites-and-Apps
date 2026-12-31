@@ -212,7 +212,7 @@ function setAiProjectFiles(files, selected="index.html"){
 }
 function syncAiCurrentFile(){if(aiCurrentFile)aiProjectFiles[aiCurrentFile]=$("codeEditor").value}
 $("filePicker").onchange=()=>{syncAiCurrentFile();aiCurrentFile=$("filePicker").value;$("fileName").value=aiCurrentFile;$("codeEditor").value=aiProjectFiles[aiCurrentFile]||""};
-$("newProjectFile").onclick=()=>{syncAiCurrentFile();const name=prompt("New file name (for example: pages/about.html or styles.css):");if(!name)return;const clean=name.trim().replace(/^\\/+/, "");if(!/^[a-zA-Z0-9._/-]{1,100}$/.test(clean)||clean.includes("..")){notify("aiMessage","Use a safe relative file name without '..'.");return}if(aiProjectFiles[clean]!==undefined){notify("aiMessage","That file already exists.");return}aiProjectFiles[clean]="";setAiProjectFiles(aiProjectFiles,clean)};
+$("newProjectFile").onclick=()=>{syncAiCurrentFile();const name=prompt("New file name (for example: pages/about.html or styles.css):");if(!name)return;const clean=name.trim().replace(/^\/+/, "");if(!/^[a-zA-Z0-9._/-]{1,100}$/.test(clean)||clean.includes("..")){notify("aiMessage","Use a safe relative file name without '..'.");return}if(aiProjectFiles[clean]!==undefined){notify("aiMessage","That file already exists.");return}aiProjectFiles[clean]="";setAiProjectFiles(aiProjectFiles,clean)};
 $("codeEditor").addEventListener("input",syncAiCurrentFile);
 function composeAiPreview(files){
  let html=files["index.html"]||"";if(!html.trim())return "";
