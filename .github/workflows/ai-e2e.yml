@@ -1,0 +1,74 @@
+name: Alex AI Mode authenticated browser tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "login.html"
+      - "tests/ai-e2e.mjs"
+      - ".github/workflows/ai-e2e.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ai-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Create temporary Firebase test identity
+        id: auth
+        env:
+          FIREBASE_TEST_EMAIL: alex-browser-${{ github.run_id }}-${{ github.run_attempt }}@example.com
+        run: |
+          set -euo pipefail
+          FIREBASE_API_KEY="$(python3 - <<'PY'
+          import re
+          source = open("login.html", encoding="utf-8").read()
+          match = re.search(r'apiKey:\\s*"([^"]+)"', source)
+          if not match: raise SystemExit("Firebase API key not found.")
+          print(match.group(1))
+          PY
+          )"
+          PASSWORD="$(openssl rand -base64 30 | tr -d '\\n')aA1!"
+          jq -n --arg email "$FIREBASE_TEST_EMAIL" --arg password "$PASSWORD" '{email:$email,password:$password,returnSecureToken:true}' > /tmp/alex-browser-signup.json
+          curl -fsS -H "Content-Type: application/json" --data-binary @/tmp/alex-browser-signup.json "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$FIREBASE_API_KEY" > /tmp/alex-browser-auth.json
+          TOKEN="$(jq -r '.idToken // empty' /tmp/alex-browser-auth.json)"
+          test -n "$TOKEN"
+          echo "::add-mask::$PASSWORD"
+          echo "::add-mask::$TOKEN"
+          echo "email=$FIREBASE_TEST_EMAIL" >> "$GITHUB_OUTPUT"
+          echo "password=$PASSWORD" >> "$GITHUB_OUTPUT"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+      - name: Test signed-in AI Mode end to end
+        env:
+          TEST_EMAIL: ${{ steps.auth.outputs.email }}
+          TEST_PASSWORD: ${{ steps.auth.outputs.password }}
+        run: node tests/ai-e2e.mjs
+      - name: Delete temporary Firebase test identity
+        if: always() && steps.auth.outputs.token != ''
+        env:
+          FIREBASE_TEST_ID_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          set -euo pipefail
+          FIREBASE_API_KEY="$(python3 - <<'PY'
+          import re
+          match = re.search(r'apiKey:\\s*"([^"]+)"', open("login.html", encoding="utf-8").read())
+          if not match: raise SystemExit("Firebase API key not found.")
+          print(match.group(1))
+          PY
+          )"
+          jq -n --arg idToken "$FIREBASE_TEST_ID_TOKEN" '{idToken:$idToken}' > /tmp/alex-browser-delete.json
+          curl -fsS -H "Content-Type: application/json" --data-binary @/tmp/alex-browser-delete.json "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=$FIREBASE_API_KEY" >/dev/null
