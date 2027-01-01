@@ -495,12 +495,12 @@ export default {
           return json({ error: "Generate or paste project files before requesting changes." }, 400);
         }
         const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-        const multiFile = Object.keys(projectFiles).length > 1 || Object.keys(projectFiles).some(name => /\\.(css|js|json|md|svg|ts|tsx|jsx)$/i.test(name));
+        const multiFile = Object.keys(projectFiles).length > 1 || Object.keys(projectFiles).some(name => /\.(css|js|json|md|svg|ts|tsx|jsx)$/i.test(name));
         if (multiFile) {
           const source = JSON.stringify(projectFiles);
           const updated = await askGemini(
             env, model,
-            "You are Alex, a senior software engineer editing a multi-file " + projectType + " project. Apply the requested changes across every relevant file, not only index.html. Preserve existing filenames and working features; update HTML, CSS, JavaScript and related assets consistently. Add a file only when genuinely needed. Do not silently omit unchanged files. Fix related bugs, preserve relative asset paths, and do not claim unconfigured services are live. Return ONLY valid JSON in the exact shape {\\"files\\":{\\"filename\\":\\"complete file contents\\"}}. Include the complete contents of every project file. No Markdown fences or commentary.",
+            "You are Alex, a senior software engineer editing a multi-file " + projectType + " project. Apply the requested changes across every relevant file, not only index.html. Preserve existing filenames and working features; update HTML, CSS, JavaScript and related assets consistently. Add a file only when genuinely needed. Do not silently omit unchanged files. Fix related bugs, preserve relative asset paths, and do not claim unconfigured services are live. Return ONLY valid JSON in the exact shape {\"files\":{\"filename\":\"complete file contents\"}}. Include the complete contents of every project file. No Markdown fences or commentary.",
             "USER CHANGE REQUEST:\\n" + changeRequest + "\\n\\nCURRENT PROJECT FILES (JSON):\\n" + source,
             12000
           );
