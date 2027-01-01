@@ -206,6 +206,41 @@ jobs:
           fi
           jq -e '.mode == "edit_project" and .updated == true and (.code | type == "string" and test("Updated by Alex"))' /tmp/alex-edit-response.json >/dev/null
           echo "AI applied a requested change to existing project code successfully."
+      - name: Verify AI edits an existing multi-file project
+        if: steps.smoke-auth.outputs.enabled == 'true'
+        env:
+          WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
+          FIREBASE_TEST_ID_TOKEN: ${{ steps.smoke-auth.outputs.token }}
+        run: |
+          jq -n '{
+            mode:"edit_project",
+            projectType:"Website",
+            changeRequest:"Change the page heading to Multi-file edit passed, change the button label to Saved from multi-file edit, and change the button background to purple. Preserve all other behavior.",
+            files:{
+              "index.html":"<!doctype html><html><head><title>Multi-file Edit Test</title></head><body><h1>Original heading</h1><button id=\"save\">Save</button><link rel=\"stylesheet\" href=\"styles.css\"><script src=\"app.js\"></script></body></html>",
+              "styles.css":"body { font-family: sans-serif; } button { background: gray; color: white; }",
+              "app.js":"document.getElementById('save').addEventListener('click', () => { document.body.dataset.saved = 'yes'; });"
+            }
+          }' > /tmp/alex-multifile-edit-request.json
+          HTTP_CODE="$(curl -sS --retry 2 --retry-delay 2 --retry-all-errors \
+            -o /tmp/alex-multifile-edit-response.json -w '%{http_code}' \
+            -H "Origin: https://jatothnithin162-eng.github.io" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer $FIREBASE_TEST_ID_TOKEN" \
+            --data-binary @/tmp/alex-multifile-edit-request.json "$WORKER_URL")"
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Multi-file AI edit returned HTTP $HTTP_CODE."
+            jq -r '.error // .message // "No error details returned."' /tmp/alex-multifile-edit-response.json || true
+            exit 1
+          fi
+          jq -e '
+            .mode == "edit_project" and .updated == true and
+            (.files | type == "object") and
+            (.files["index.html"] | type == "string" and test("Multi-file edit passed")) and
+            (.files["styles.css"] | type == "string" and test("purple")) and
+            (.files["app.js"] | type == "string" and test("dataset.saved"))
+          ' /tmp/alex-multifile-edit-response.json >/dev/null
+          echo "Multi-file edit passed: HTML, CSS and JavaScript were returned together."
       - name: Verify game and app prototype generation
         if: steps.smoke-auth.outputs.enabled == 'true'
         env:
