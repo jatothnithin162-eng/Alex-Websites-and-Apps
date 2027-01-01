@@ -568,7 +568,7 @@ export default {
         if (!hasRequiredProjectFiles(parsed)) {
           const repaired = await askGemini(
             env, model,
-            "You are Alex JSON Repair Agent. Convert the supplied project into valid JSON only. Return exactly {\\"files\\":{\\"index.html\\":\\"...\\",\\"styles.css\\":\\"...\\",\\"app.js\\":\\"...\\"}}. All three file values must be complete, non-empty strings. Escape every quote, newline and backslash correctly. No Markdown, no explanations.",
+            "You are Alex JSON Repair Agent. Convert the supplied project into one valid JSON object with a files property containing complete, non-empty index.html, styles.css and app.js strings. Escape JSON strings correctly. Return no Markdown or explanations.",
             "User request:\\n" + prompt + "\\n\nBuilder output:\\n" + draft + "\\n\nReviewer output:\\n" + reviewed,
             8192
           );
