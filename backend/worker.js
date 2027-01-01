@@ -529,7 +529,7 @@ export default {
           8192
         );
         const safeSpecification = specification.replace(/[&<>"]/g, character => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[character]);
-        const html = "<!doctype html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\"><title>Project Specification</title><style>body{margin:0;padding:28px;background:#0b1019;color:#eaf0f8;font:15px/1.7 system-ui,sans-serif}main{max-width:900px;margin:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#141e2d;border:1px solid #33445c;border-radius:14px;padding:24px}</style></head><body><main><h1>Project Specification</h1><pre>" + safeSpecification + "</pre></main></body></html>";
+        const html = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Project Specification</title><style>body{margin:0;padding:28px;background:#0b1019;color:#eaf0f8;font:15px/1.7 system-ui,sans-serif}main{max-width:900px;margin:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#141e2d;border:1px solid #33445c;border-radius:14px;padding:24px}</style></head><body><main><h1>Project Specification</h1><pre>" + safeSpecification + "</pre></main></body></html>";
         return json({
           files: { "PROJECT_SPECIFICATION.md": specification, "index.html": html },
           defaultFile: "PROJECT_SPECIFICATION.md",
