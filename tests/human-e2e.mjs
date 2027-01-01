@@ -14,6 +14,13 @@ try {
  await page.goto(base,{waitUntil:'domcontentloaded'});
  await page.locator('[data-view="human"]').click();
  await page.locator('#hmScalePlanner').waitFor({state:'visible'});
+ await page.locator('#hmBudgetChoice').waitFor({state:'visible'});
+ await page.locator('#hmWithCostChoice').click();
+ await page.locator('#hmBudgetAmount').fill('₹50,000');
+ if((await page.locator('#hmBudgetStatus').textContent()).includes('no spending happens')===false) throw new Error('With-cost choice was not applied.');
+ await page.locator('#hmNoCostChoice').click();
+ if((await page.locator('#hmBudgetStatus').textContent()).includes('Without cost')===false) throw new Error('Without-cost choice was not applied.');
+ if(await page.locator('#hmBudgetDetails').isVisible()) throw new Error('Budget amount field should be hidden for the no-cost option.');
  await page.locator('[data-human="Game"]').click();
  await page.locator('#humanTitle').fill('Human Mode AAA Open World Test');
  await page.locator('#hmProjectScale').selectOption('AAA');
