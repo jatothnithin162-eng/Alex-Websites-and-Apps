@@ -655,6 +655,8 @@ $('hmMakeGame').onclick=()=>{const title=$('hmGameTitle').value.trim()||'Alex Ar
 async function agentBrowserRequest(path, method, body) {
  const base=getAlexBackendUrl();
  if(!base) throw new Error("Save the Cloudflare Worker URL first.");
+ let backendOrigin;try{backendOrigin=new URL(base).origin}catch{throw new Error("The saved backend URL is invalid.")}
+ if(backendOrigin!=="https://alex-websites-and-apps.jatothnithin162.workers.dev") throw new Error("Agent browser requests are restricted to the official Alex Worker. Restore the official Worker URL.");
  if(!window.alexGetIdToken) throw new Error("Firebase sign-in is not ready. Sign in and retry.");
  const token=await window.alexGetIdToken();
  if(!token) throw new Error("Sign in to Alex first.");
