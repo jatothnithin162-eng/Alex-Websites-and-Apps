@@ -301,6 +301,9 @@ export default {
     }
 
     const browserPath = new URL(request.url).pathname;
+    if (browserPath === "/browser/health" && request.method === "GET") {
+      return json({ ok: true, browserConfigured: !!env.FIRECRAWL_API_KEY, storageConfigured: !!env.ALEX_JOBS });
+    }
     if (browserPath === "/browser/session" || browserPath === "/browser/execute") {
       if (request.method !== "GET" && request.method !== "POST" && request.method !== "DELETE") return json({ error: "Method not allowed." }, 405);
       try {
