@@ -75,5 +75,15 @@ jobs:
                   if result.returncode:
                       raise SystemExit(f"JavaScript syntax error in {html_file} inline script {number}:\\n{result.stderr}")
 
-          print("Required files, manifest JSON/icons and inline JavaScript syntax passed.")
+          worker_check = subprocess.run(["node", "--check", "backend/worker.js"], capture_output=True, text=True)
+          if worker_check.returncode:
+              raise SystemExit("Worker JavaScript syntax error:\\n" + worker_check.stderr)
+
+          worker_text = (root / "backend/worker.js").read_text()
+          if "await verifyFirebaseToken(request);" not in worker_text:
+              raise SystemExit("Worker POST routes must verify Firebase authentication.")
+          if '"x-goog-api-key": env.GEMINI_API_KEY' not in worker_text:
+              raise SystemExit("Gemini API key must be sent in the request header, not the URL.")
+
+          print("Required files, manifest JSON/icons, inline JavaScript and Worker checks passed.")
           PY
