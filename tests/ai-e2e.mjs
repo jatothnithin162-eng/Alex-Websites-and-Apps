@@ -1,0 +1,57 @@
+import { chromium } from 'playwright';
+
+const base = 'https://jatothnithin162-eng.github.io/Alex-Websites-and-Apps/';
+const browser = await chromium.launch({ headless: true });
+const page = await browser.newPage({ acceptDownloads: true });
+page.setDefaultTimeout(120000);
+const failures = [];
+page.on('pageerror', error => failures.push('Browser JS error: ' + error.message));
+page.on('console', message => { if (message.type() === 'error') failures.push('Console error: ' + message.text()); });
+
+try {
+  await page.goto(base + 'login.html', { waitUntil: 'domcontentloaded' });
+  await page.locator('#email').fill(process.env.TEST_EMAIL);
+  await page.locator('#password').fill(process.env.TEST_PASSWORD);
+  await page.locator('#loginForm button[type="submit"]').click();
+  await page.waitForURL(url => !url.pathname.endsWith('/login.html'), { timeout: 30000 });
+  await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-view="ai"]').click();
+  await page.locator('#aiPrompt').fill('Build a small responsive one-page website for a local bakery with a heading, menu cards and a contact button. Use clean HTML, CSS and JavaScript.');
+  await page.locator('#generateBtn').click();
+  await page.waitForFunction(() => document.querySelector('#aiMessage')?.textContent.includes('AI build complete'), null, { timeout: 180000 });
+  const generated = await page.locator('#codeEditor').inputValue();
+  if (!generated.includes('<') || generated.length < 100) throw new Error('Generated source is empty or incomplete.');
+  await page.waitForFunction(() => !!document.querySelector('#aiPreview')?.srcdoc?.trim());
+  const preview = await page.locator('#aiPreview').getAttribute('srcdoc');
+  if (!preview || preview.length < 100) throw new Error('Live preview did not receive generated HTML.');
+
+  await page.locator('#aiChatInput').fill('Briefly explain what this bakery website contains.');
+  await page.locator('#sendAiChat').click();
+  await page.waitForFunction(() => {
+    const text = document.querySelector('#aiChatAnswer')?.textContent || '';
+    return text.length > 40 && !text.startsWith('Alex is checking') && !text.startsWith('Alex connection error:');
+  }, null, { timeout: 120000 });
+
+  await page.locator('#aiChangeRequest').fill('Add a visible section heading that says Our Fresh Menu. Keep the existing design.');
+  await page.locator('#applyAiChanges').click();
+  await page.waitForFunction(() => {
+    const text = document.querySelector('#aiMessage')?.textContent || '';
+    return text.startsWith('Multi-file changes applied.') || text.startsWith('Could not apply changes:');
+  }, null, { timeout: 180000 });
+  const editStatus = await page.locator('#aiMessage').textContent();
+  if (!editStatus.startsWith('Multi-file changes applied.')) throw new Error(editStatus);
+
+  await page.locator('#saveAiProject').click();
+  if (!(await page.locator('#aiMessage').textContent()).includes('Project saved')) throw new Error('Save project failed.');
+  const downloadPromise = page.waitForEvent('download');
+  await page.locator('#downloadProject').click();
+  const download = await downloadPromise;
+  if (!download.suggestedFilename().endsWith('.json')) throw new Error('Project export did not produce JSON.');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('[data-view="projects"]').click();
+  await page.getByText('Open / Edit', { exact: true }).first().waitFor();
+  if (failures.length) throw new Error(failures.join('\\n'));
+  console.log('PASS: sign-in, AI generation, live preview, AI chat, AI edit, save, project export and reload persistence.');
+} finally {
+  await browser.close();
+}
