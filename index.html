@@ -148,6 +148,15 @@
 <div class="notice" style="margin-top:12px"><b>Production limits, stated clearly:</b> Logo SVG, design CSS, motion CSS, website source and a playable browser-game starter are generated here. Native Android packaging, professional 3D modelling/rigging, CGI rendering and VFX compositing still need dedicated build engines; those are not being represented as completed tools.</div>
 </div>
 <div class="grid"><div class="card"><div class="symbol">⌘</div><h3>Code & engineering</h3><p>Frontend, backend, APIs, databases, authentication, cloud, security and deployment.</p><button type="button" class="tag discipline-choice" data-discipline="Frontend engineering">HTML / CSS / JS</button><button type="button" class="tag discipline-choice" data-discipline="Frontend engineering">React</button><button type="button" class="tag discipline-choice" data-discipline="Backend & APIs">Backend</button></div><div class="card"><div class="symbol">◉</div><h3>Design & experience</h3><p>UI/UX, responsive layouts, design systems, accessibility, motion and prototyping.</p><button type="button" class="tag discipline-choice" data-discipline="UI / UX design">UI / UX</button><button type="button" class="tag discipline-choice" data-discipline="UI / UX design">Responsive</button></div><div class="card"><div class="symbol">✧</div><h3>Game production</h3><p>Gameplay, levels, 2D/3D assets, CGI, VFX, animation, physics, lighting, audio and multiplayer.</p><button type="button" class="tag discipline-choice" data-discipline="3D / CGI / VFX / animation">3D / CGI</button><button type="button" class="tag discipline-choice" data-discipline="3D / CGI / VFX / animation">VFX</button><button type="button" class="tag discipline-choice" data-discipline="3D / CGI / VFX / animation">Animation</button></div></div>
+
+<div class="panel" id="hmBuildPipeline">
+ <div class="row between"><h3>⑦ Production build pipeline</h3><span class="tag">Source validation & ZIP export</span></div>
+ <p class="smalltext">Validate the current Human Mode project, inspect missing local references, and package every source file into one portable ZIP archive with a build manifest and handoff instructions.</p>
+ <div class="toolrow"><button class="btn primary" type="button" id="hmValidateBuild">Validate project</button><button class="btn" type="button" id="hmExportBuildZip">Export source ZIP</button></div>
+ <div class="notice" id="hmBuildStatus" role="status" aria-live="polite">Run validation before exporting a production source bundle.</div>
+ <div class="smalltext" id="hmBuildReport"></div>
+ <div class="notice warn">This pipeline packages and validates source files; it does not compile Unreal/Unity projects, create native APK/IPA files, or deploy cloud infrastructure. Those require the relevant engine/toolchain and credentials.</div>
+</div>
 </section>
 
 <section class="view" id="view-share">
@@ -712,6 +721,51 @@ $('clearProvider').onclick=()=>{localStorage.removeItem('alex_ai_backend_url');$
 $('testBackend').onclick=async()=>{const url=$('backendUrl').value.trim().replace(/\/$/,'');if(!url){showPluginMessage('Enter the Worker URL first.');return}const b=$('testBackend');b.disabled=true;b.textContent='Testing…';try{const r=await fetch(url,{method:'GET'});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.error||'HTTP '+r.status);showPluginMessage('Worker responded successfully'+(data.status?': '+data.status:'')+(data.workflow?' · '+data.workflow.join(' → '):'')+'.');$('cloudPluginStatus').textContent='Connection test passed';$('pluginDetailStatus').textContent='Connection test passed'}catch(e){showPluginMessage('Connection test failed: '+e.message+'. Check the Worker URL, deployment and browser network access.');$('cloudPluginStatus').textContent='Connection test failed'}finally{b.disabled=false;b.textContent='Test connection'}};
 const savedBackend=getAlexBackendUrl();$('backendUrl').value=savedBackend;$('pluginOpenProvider').disabled=true;$('cloudPluginStatus').textContent=savedBackend?'Worker URL saved locally · test required':'Worker URL not configured';$('pluginDetailStatus').textContent=savedBackend?'Worker URL saved · test required':'No Worker URL configured';
 $('refreshProjects').onclick=renderProjects;$('projectFilter').onchange=renderProjects;
+
+
+/* Human Mode production source pipeline: validate and create a portable ZIP bundle. */
+function hmPipelineSync(){if(hmSelected&&Object.prototype.hasOwnProperty.call(hmFiles,hmSelected))hmFiles[hmSelected]=$('hmMultiEditor').value;return hmFiles}
+function hmPipelinePathSafe(name){return typeof name==='string'&&name.length>0&&name.length<=180&&!name.startsWith('/')&&!name.includes('\\\\')&&!name.split('/').some(p=>p==='..'||p==='')}
+function hmPipelineResolve(from,ref){const clean=String(ref||'').split(/[?#]/,1)[0];if(!clean||/^(?:[a-z][a-z0-9+.-]*:|\\/\\/|#)/i.test(clean))return null;const parts=from.split('/').slice(0,-1);for(const p of clean.split('/')){if(!p||p==='.')continue;if(p==='..'){if(!parts.length)return null;parts.pop()}else parts.push(p)}return parts.join('/')}
+function hmPipelineValidate(){
+ const files=hmPipelineSync(),names=Object.keys(files),errors=[],warnings=[];
+ if(!names.length)errors.push('Project has no source files.');
+ if(names.length>500)errors.push('Project exceeds the 500-file source bundle limit.');
+ let total=0;const seen=new Set();
+ for(const name of names){if(!hmPipelinePathSafe(name))errors.push('Unsafe project path: '+name);const lower=name.toLowerCase();if(seen.has(lower))errors.push('Duplicate file path (case-insensitive): '+name);seen.add(lower);const value=String(files[name]??'');total+=new TextEncoder().encode(value).length;if(!value.trim())warnings.push('Empty file: '+name)}
+ if(total>20*1024*1024)errors.push('Project source exceeds the 20 MB bundle limit.');
+ const htmlFiles=names.filter(n=>/\\.html?$/i.test(n));if(!htmlFiles.length)warnings.push('No HTML entry point found. This is acceptable for native or backend projects, but no browser preview entry point exists.');
+ else if(!names.some(n=>n.toLowerCase()==='index.html'))warnings.push('No root index.html found; the host may need a custom entry point.');
+ for(const name of names){const value=String(files[name]??'');let refs=[];if(/\\.html?$/i.test(name)){for(const m of value.matchAll(/(?:src|href)\\s*=\\s*["']([^"']+)["']/gi))refs.push(m[1])}if(/\\.css$/i.test(name)){for(const m of value.matchAll(/url\\(\\s*["']?([^)"']+)["']?\\s*\\)/gi))refs.push(m[1])}
+  for(const ref of refs){const resolved=hmPipelineResolve(name,ref);if(resolved&&!Object.prototype.hasOwnProperty.call(files,resolved))warnings.push('Missing local asset referenced by '+name+': '+ref)}
+ }
+ const report={valid:errors.length===0,fileCount:names.length,sourceBytes:total,htmlEntries:htmlFiles,errors,warnings,checkedAt:new Date().toISOString()};
+ $('hmBuildStatus').textContent=(report.valid?'Validation passed. ':'Validation failed. ')+names.length+' files · '+total.toLocaleString()+' source bytes · '+errors.length+' errors · '+warnings.length+' warnings.';
+ $('hmBuildReport').textContent=[...errors.map(x=>'ERROR: '+x),...warnings.map(x=>'WARNING: '+x)].join('\\n')||'No missing local references or structural warnings detected.';
+ $('hmBuildStatus').className='notice '+(report.valid?'good':'warn');return report;
+}
+function hmZipCrc32(bytes){let crc=0xffffffff;for(const byte of bytes){crc^=byte;for(let k=0;k<8;k++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}return (crc^0xffffffff)>>>0}
+function hmZipU16(view,offset,value){view.setUint16(offset,value,true)}
+function hmZipU32(view,offset,value){view.setUint32(offset,value>>>0,true)}
+function hmBuildZip(entries){
+ const enc=new TextEncoder(),local=[],central=[];let offset=0;
+ for(const entry of entries){const name=enc.encode(entry.name),data=enc.encode(entry.content),crc=hmZipCrc32(data),localBytes=new Uint8Array(30+name.length+data.length),lv=new DataView(localBytes.buffer);
+  hmZipU32(lv,0,0x04034b50);hmZipU16(lv,4,20);hmZipU16(lv,6,0x0800);hmZipU16(lv,8,0);hmZipU16(lv,10,0);hmZipU16(lv,12,0);hmZipU32(lv,14,crc);hmZipU32(lv,18,data.length);hmZipU32(lv,22,data.length);hmZipU16(lv,26,name.length);hmZipU16(lv,28,0);localBytes.set(name,30);localBytes.set(data,30+name.length);local.push(localBytes);
+  const cb=new Uint8Array(46+name.length),cv=new DataView(cb.buffer);hmZipU32(cv,0,0x02014b50);hmZipU16(cv,4,20);hmZipU16(cv,6,20);hmZipU16(cv,8,0x0800);hmZipU16(cv,10,0);hmZipU16(cv,12,0);hmZipU16(cv,14,0);hmZipU32(cv,16,crc);hmZipU32(cv,20,data.length);hmZipU32(cv,24,data.length);hmZipU16(cv,28,name.length);hmZipU16(cv,30,0);hmZipU16(cv,32,0);hmZipU16(cv,34,0);hmZipU16(cv,36,0);hmZipU32(cv,38,0);hmZipU32(cv,42,offset);cb.set(name,46);central.push(cb);offset+=localBytes.length;
+ }
+ const centralSize=central.reduce((n,x)=>n+x.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);hmZipU32(ev,0,0x06054b50);hmZipU16(ev,4,0);hmZipU16(ev,6,0);hmZipU16(ev,8,entries.length);hmZipU16(ev,10,entries.length);hmZipU32(ev,12,centralSize);hmZipU32(ev,16,offset);hmZipU16(ev,20,0);
+ return new Blob([...local,...central,end],{type:'application/zip'});
+}
+function hmExportProductionBundle(){
+ const report=hmPipelineValidate();if(!report.valid)return;
+ const files=hmPipelineSync(),title=$('humanTitle').value.trim()||'Alex Human Mode Project';
+ const manifest={format:'Alex Human Mode Source Bundle',version:1,project:title,category:$('humanCategory').value,scale:$('hmProjectScale').value,architecture:$('hmProjectArchetype').value,generatedAt:new Date().toISOString(),fileCount:report.fileCount,sourceBytes:report.sourceBytes,validation:{errors:report.errors,warnings:report.warnings},files:Object.keys(files).sort()};
+ const readme='# '+title+'\\n\\nPortable source bundle exported from Alex Websites and Apps Human Mode.\\n\\n## Project profile\\n- Category: '+manifest.category+'\\n- Scale: '+manifest.scale+'\\n- Architecture: '+manifest.architecture+'\\n\\n## Start here\\nReview alex-build-manifest.json, then open the appropriate project entry point. For a static website, open index.html or serve this folder using a local web server.\\n\\n## Validation\\n- Files: '+report.fileCount+'\\n- Source size: '+report.sourceBytes+' bytes\\n- Errors: '+report.errors.length+'\\n- Warnings: '+report.warnings.length+'\\n\\n## Important\\nThis archive contains source files and project metadata. It is not a compiled Android/iOS app or a packaged Unity/Unreal game. Use the target engine/toolchain to compile native projects.\\n';
+ const entries=Object.keys(files).sort().map(name=>({name,content:String(files[name]??'')}));entries.push({name:'alex-build-manifest.json',content:JSON.stringify(manifest,null,2)},{name:'README-BUILD.md',content:readme});
+ const blob=hmBuildZip(entries),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=safeName(title)+'-source-bundle.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ $('hmBuildStatus').textContent='Source ZIP created: '+entries.length+' files including manifest and build instructions.';$('hmBuildStatus').className='notice good';
+}
+$('hmValidateBuild').onclick=hmPipelineValidate;$('hmExportBuildZip').onclick=hmExportProductionBundle;
 
 /* Human Mode Production Studio: generated assets become real project files. */
 function hmStudioPut(name,content){hmFiles[name]=content;hmSelected=name;hmPersist();hmRenderFiles();$('hmFilesStatus').textContent='Created '+name+' in the project file manager. Open, edit, preview or download it below.'}
