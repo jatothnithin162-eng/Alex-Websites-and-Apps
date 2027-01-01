@@ -544,10 +544,10 @@ export default {
         // merely because the Reviewer adds Markdown or explanatory text around its JSON.
         const reviewedObject = parseJsonObject(reviewed);
         const draftObject = parseJsonObject(draft);
-        const parsed = reviewedObject && reviewedObject.files && typeof reviewedObject.files === "object"
-          ? reviewedObject
-          : draftObject;
-        const files = parsed && parsed.files && typeof parsed.files === "object" ? parsed.files : null;
+        const hasRequiredProjectFiles = value => value && value.files && typeof value.files === "object" &&
+          ["index.html", "styles.css", "app.js"].every(name => typeof value.files[name] === "string" && value.files[name].trim().length > 0);
+        const parsed = hasRequiredProjectFiles(reviewedObject) ? reviewedObject : draftObject;
+        const files = hasRequiredProjectFiles(parsed) ? parsed.files : null;
         if (!files || !files["index.html"] || !files["styles.css"] || !files["app.js"]) {
           return json({error:"Multi-file project must include index.html, styles.css and app.js."},502);
         }
