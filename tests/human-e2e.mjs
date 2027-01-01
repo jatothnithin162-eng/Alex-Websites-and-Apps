@@ -19,6 +19,9 @@ try {
  await page.locator('#hmProjectScale').selectOption('AAA');
  await page.locator('#hmProjectArchetype').selectOption('Open world');
  await page.locator('#hmGenerateRoadmap').click();
+ await page.locator('#hmGenerateArchitecture').click();
+ const architectureFiles=await page.locator('#hmFileList').innerText();
+ if(!architectureFiles.includes('docs/architecture.md')||!architectureFiles.includes('docs/modules.md')) throw new Error('Architecture pack did not create expected project files.');
  await page.waitForFunction(()=>document.querySelector('#humanTaskCount')?.textContent.includes('11 tasks'));
  const tasks=await page.locator('#humanTaskList').innerText();
  if(!tasks.includes('World streaming')||!tasks.includes('Character rigs')) throw new Error('Open-world roadmap is incomplete.');
