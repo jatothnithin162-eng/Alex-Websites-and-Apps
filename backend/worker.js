@@ -521,6 +521,24 @@ export default {
       }
 
       const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+      if (/project specification/i.test(output)) {
+        const specification = await askGemini(
+          env, model,
+          "You are Alex Product Architect. Produce a complete, practical project specification in Markdown. Include: summary, problem and goals, target users, user stories, feature list with priorities, screen/page map, user flows, data model, architecture and technology choices, security and privacy, accessibility, responsive behavior, testing and acceptance criteria, risks and dependencies, phased build plan, and clear MVP scope. Be specific to the user's request; mark assumptions explicitly. Do not claim integrations are configured.",
+          "Project type: " + projectType + "\\nSkill level: " + skillLevel + "\\nUser request:\\n" + prompt,
+          8192
+        );
+        const safeSpecification = specification.replace(/[&<>"]/g, character => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" })[character]);
+        const html = "<!doctype html><html lang=\\"en\\"><head><meta charset=\\"utf-8\\"><meta name=\\"viewport\\" content=\\"width=device-width,initial-scale=1\\"><title>Project Specification</title><style>body{margin:0;padding:28px;background:#0b1019;color:#eaf0f8;font:15px/1.7 system-ui,sans-serif}main{max-width:900px;margin:auto}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#141e2d;border:1px solid #33445c;border-radius:14px;padding:24px}</style></head><body><main><h1>Project Specification</h1><pre>" + safeSpecification + "</pre></main></body></html>";
+        return json({
+          files: { "PROJECT_SPECIFICATION.md": specification, "index.html": html },
+          defaultFile: "PROJECT_SPECIFICATION.md",
+          model, projectType,
+          agents: [{name:"Planner Agent",status:"completed"},{name:"Specification Agent",status:"completed"}],
+          note: "Project specification generated. Open PROJECT_SPECIFICATION.md for the complete editable specification."
+        });
+      }
+
       if (output.toLowerCase().includes("multi-file")) {
         const brief = await askGemini(
           env, model,
@@ -566,10 +584,12 @@ export default {
         ], note:"Multi-file browser project generated. Files are stored in this browser's project workspace; npm/React builds and native APK builds are not included."});
       }
 
+      const buildProjectType = /game prototype/i.test(output) ? "Game" : projectType;
+
       const brief = await askGemini(
         env, model,
         "You are Alex Planner Agent, a senior product architect. Convert the user's request into a concise, actionable implementation brief. Include user goals, screens, core interactions, visual direction, accessibility, responsive behavior, and technical constraints. For game requests, specify a playable browser game loop, controls, scoring or objectives, and restart behavior. Do not write code. Do not claim external services are configured.",
-        "Project type: " + projectType + "\nOutput preference: " + output +
+        "Project type: " + buildProjectType + "\nOutput preference: " + output +
         "\nSkill level: " + skillLevel + "\nUser request:\n" + prompt,
         1800
       );
@@ -577,7 +597,7 @@ export default {
       const draft = await askGemini(
         env, model,
         "You are Alex Builder Agent, a senior frontend engineer. Build the requested first working version from the implementation brief. Return only one complete runnable HTML document with inline CSS and JavaScript, no Markdown fences. Make it responsive, accessible, polished and interactive. For game projects, implement an actual playable browser prototype with controls, game state, objectives and restart. For app requests, build a web-app prototype unless native tooling is explicitly available. Never pretend a database, authentication, payment, publishing, multiplayer server, or external integration is live unless credentials and services are actually connected. Use clearly labeled demo data for unconfigured services.",
-        "Project type: " + projectType + "\nOutput preference: " + output +
+        "Project type: " + buildProjectType + "\nOutput preference: " + output +
         "\nImplementation brief:\n" + brief,
         8192
       );
@@ -597,7 +617,7 @@ export default {
       return json({
         code,
         model,
-        projectType,
+        projectType: buildProjectType,
         agents: [
           { name: "Planner Agent", status: "completed" },
           { name: "Builder Agent", status: "completed" },
