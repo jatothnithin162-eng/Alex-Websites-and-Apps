@@ -14,15 +14,14 @@ function json(data, status = 200) {
 
 async function askGemini(env, model, system, userText, maxOutputTokens = 8192) {
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
-    encodeURIComponent(model) + ":generateContent?key=" +
-    encodeURIComponent(env.GEMINI_API_KEY);
+    encodeURIComponent(model) + ":generateContent";
   const retryable = new Set([429, 500, 502, 503, 504]);
   let lastError;
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
       const response = await fetch(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: Array.isArray(userText) ? userText : [{ text: userText }] }],
@@ -355,6 +354,14 @@ export default {
       });
     }
     if (request.method === "POST") {
+      try {
+        await verifyFirebaseToken(request);
+      } catch (error) {
+        return json({ error: String(error?.message || "Sign-in is required."), code: "AUTH_REQUIRED" }, error.status || 401);
+      }
+    }
+
+    if (request.method === "POST") {
       const body=await request.clone().json().catch(()=>null);
       if (body?.mode === "job_start") {
         if (!env.ALEX_JOBS) return json({error:"Persistent job storage is not configured. Add the ALEX_JOBS Durable Object binding and deploy the Worker."},503);
@@ -375,7 +382,9 @@ export default {
         status: "Alex AI backend is online.",
         service: "alex-ai-backend",
         workflow: ["Planner Agent", "Builder Agent", "Reviewer Agent"],
-        model: env.GEMINI_MODEL || "gemini-3.5-flash-lite"
+        model: env.GEMINI_MODEL || "gemini-3.5-flash-lite",
+        geminiConfigured: !!env.GEMINI_API_KEY,
+        authenticationRequired: true
       });
     }
     if (request.method !== "POST") {
