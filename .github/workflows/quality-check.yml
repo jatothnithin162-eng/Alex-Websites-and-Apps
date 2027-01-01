@@ -92,6 +92,8 @@ jobs:
               raise SystemExit("Firebase certificate cache max-age parsing is invalid.")
           if "await verifyFirebaseToken(request);" not in worker_text:
               raise SystemExit("Worker POST routes must verify Firebase authentication.")
+          if 'env.GEMINI_CHAT_MODEL || "gemini-3.1-flash-lite"' not in worker_text:
+              raise SystemExit("Gemini chat must use the supported Gemini 3.1 Flash-Lite model by default.")
           if '"x-goog-api-key": env.GEMINI_API_KEY' not in worker_text:
               raise SystemExit("Gemini API key must be sent in the request header, not the URL.")
 
