@@ -53,7 +53,8 @@
 <section class="view" id="view-ai-studio">
 <div class="eyebrow">Film pre-production assistant</div><h1 class="h1">AI Prep Studio</h1>
 <p class="sub">Turn a screenplay draft into a practical scene breakdown, suggested coverage and visual prompts. This version uses transparent, local rules in your browser; it does not call an AI model.</p>
-<div class="panel"><h3>1 · Analyze screenplay</h3><label class="fieldlabel" for="aiSource">Screenplay text</label><textarea id="aiSource" style="min-height:250px" placeholder="Paste or write scenes using headings such as INT. HOUSE - NIGHT or EXT. STREET - DAY."></textarea><div class="row" style="margin-top:10px"><button class="btn primary" id="analyzeScript">Create scene breakdown</button><button class="btn" id="loadSavedScript">Load saved screenplay</button></div><div class="small" id="aiStatus" aria-live="polite">Use numbered or standard INT./EXT. scene headings for best results.</div></div>
+<div class="panel"><h3>Connect secure AI backend</h3><p class="small">Enter the Cloudflare Worker URL after deploying the separate Worker. The Gemini key belongs in Cloudflare Secrets only—not here.</p><label class="fieldlabel" for="aiBackendUrl">Cloudflare Worker URL</label><input id="aiBackendUrl" type="url" placeholder="https://your-worker.workers.dev"><div class="row" style="margin-top:10px"><button class="btn" id="testAiBackend">Connect & test</button><span class="small" id="backendStatus">Not connected</span></div></div>
+<div class="panel"><h3>1 · Analyze screenplay</h3><label class="fieldlabel" for="aiSource">Screenplay text</label><textarea id="aiSource" style="min-height:250px" placeholder="Paste or write scenes using headings such as INT. HOUSE - NIGHT or EXT. STREET - DAY."></textarea><div class="row" style="margin-top:10px"><button class="btn primary" id="analyzeScript">Create scene breakdown</button><button class="btn primary" id="runRealAi">Run real AI analysis</button><button class="btn" id="loadSavedScript">Load saved screenplay</button></div><div class="small" id="aiStatus" aria-live="polite">Use numbered or standard INT./EXT. scene headings for best results.</div></div>
 <div class="panel"><div class="row between"><h3>2 · Scene breakdown</h3><button class="btn" id="copyBreakdown">Copy breakdown</button></div><div id="aiBreakdown" class="list"><div class="empty">Analyze a screenplay to create the breakdown.</div></div></div>
 <div class="panel"><div class="row between"><h3>3 · Visual-generation prompts</h3><button class="btn" id="copyPrompts">Copy all prompts</button></div><div id="aiPrompts" class="list"><div class="empty">Prompts will appear after analysis.</div></div><div class="notice">These are text prompts only. You still need a separate image or video generation service to render visuals. Review camera, continuity, safety and production feasibility before use.</div></div>
 </section>
@@ -124,6 +125,31 @@ function analyzeScript(){
 function copyText(value){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(()=>{$('aiStatus').textContent='Copied to clipboard.'}).catch(()=>fallbackCopy(value))}else fallbackCopy(value)}
 function fallbackCopy(value){const t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');$('aiStatus').textContent='Copied to clipboard.'}catch(e){$('aiStatus').textContent='Copy failed; select and copy the text manually.'}t.remove()}
 $('analyzeScript').onclick=analyzeScript;
+const backendInput=$('aiBackendUrl');
+try{backendInput.value=localStorage.getItem('alex_movie_ai_worker_url')||''}catch(e){}
+function workerBase(){return backendInput.value.trim().replace(/\/+$/,'')}
+$('testAiBackend').onclick=async()=>{
+ const base=workerBase();if(!/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(base)){$('backendStatus').textContent='Enter a valid HTTPS Worker URL.';return}
+ $('backendStatus').textContent='Testing…';
+ try{const r=await fetch(base+'/health',{method:'GET'});const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||'Health check failed');localStorage.setItem('alex_movie_ai_worker_url',base);$('backendStatus').textContent=j.keyConfigured?'Connected · key configured':'Worker online · Gemini key missing';}
+ catch(e){$('backendStatus').textContent='Connection failed: '+e.message+' · Deploy Worker and check CORS.'}
+};
+$('runRealAi').onclick=async()=>{
+ const base=workerBase(),screenplay=$('aiSource').value.trim();
+ if(!base){$('aiStatus').textContent='Deploy the Cloudflare Worker, then enter its URL above.';return}
+ if(!screenplay){$('aiStatus').textContent='Paste a screenplay or load the saved draft first.';return}
+ if(screenplay.length>24000){$('aiStatus').textContent='Please keep each request under 24,000 characters.';return}
+ $('runRealAi').disabled=true;$('runRealAi').textContent='Analyzing…';$('aiStatus').textContent='Sending screenplay securely to your Worker…';
+ try{
+  const r=await fetch(base+'/api/film-assist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({screenplay})});
+  const j=await r.json();if(!r.ok||!j.ok)throw new Error(j.error||('Request failed ('+r.status+')'));
+  if(!Array.isArray(j.scenes)||!j.scenes.length)throw new Error('No scenes returned. Check screenplay headings.');
+  data.aiBreakdown=j.scenes.map((s,i)=>({index:i+1,heading:s.sceneHeading||('Scene '+(i+1)),summary:s.summary||'',coverage:(s.shotSuggestions||[]).map(x=>(x.shotType||'Shot')+': '+(x.purpose||'')),prompt:s.visualPrompt||'',continuityNotes:s.continuityNotes||'',characters:s.characters||[]}));
+  save();$('aiStatus').textContent='Real AI analysis complete · '+j.scenes.length+' scenes · '+(j.model||'Gemini');
+ }catch(e){$('aiStatus').textContent='AI analysis failed: '+e.message}
+ finally{$('runRealAi').disabled=false;$('runRealAi').textContent='Run real AI analysis'}
+};
+
 $('loadSavedScript').onclick=()=>{$('aiSource').value=data.screenplay||'';$('aiStatus').textContent=data.screenplay?'Saved screenplay loaded.':'No saved screenplay yet.'};
 $('copyBreakdown').onclick=()=>copyText((data.aiBreakdown||[]).map(s=>s.index+'. '+s.heading+'\\nSummary: '+s.summary+'\\nCoverage: '+s.coverage.join(' ')).join('\\n\\n'));
 $('copyPrompts').onclick=()=>copyText((data.aiBreakdown||[]).map(s=>s.index+'. '+s.heading+'\\n'+s.prompt).join('\\n\\n'));
@@ -134,7 +160,7 @@ renderList('boardList',data.boards,'boards',x=>'<div class="scene"><div class="r
 renderList('shotList',data.shots,'shots',x=>'<div class="item"><div><b>'+safe(x.scene)+' · '+safe(x.type)+'</b><small>'+safe(x.location)+' · '+safe(x.movement)+' · '+safe(x.notes)+'</small><small>Status: '+safe(x.status)+'</small></div><div class="row"><button class="btn" onclick="advanceShot('+x.id+')">Next status</button><button class="btn danger" onclick="remove(\'shots\','+x.id+')">Delete</button></div></div>');
 renderList('taskList',data.tasks,'tasks',x=>'<div class="item"><label><input class="check" type="checkbox" '+(x.done?'checked':'')+' onchange="toggleTask('+x.id+',this.checked)"> '+safe(x.name)+'<small>'+safe(x.stage)+(x.due?' · Due: '+safe(x.due):' · No due date')+'</small></label><button class="btn danger" onclick="remove(\'tasks\','+x.id+')">Delete</button></div>');renderSchedule();
  const breakdown=data.aiBreakdown||[];
- renderList('aiBreakdown',breakdown,'aiBreakdown',s=>'<div class="scene"><h4>'+s.index+'. '+safe(s.heading)+'</h4><p>'+safe(s.summary||'No action description captured.')+'</p><b class="small">Suggested coverage</b><ul>'+s.coverage.map(v=>'<li class="small">'+safe(v)+'</li>').join('')+'</ul></div>');
+ renderList('aiBreakdown',breakdown,'aiBreakdown',s=>'<div class="scene"><h4>'+s.index+'. '+safe(s.heading)+'</h4><p>'+safe(s.summary||'No action description captured.')+'</p>'+(s.continuityNotes?'<p><b>Continuity:</b> '+safe(s.continuityNotes)+'</p>':'')+(s.characters?.length?'<p><b>Characters:</b> '+safe(s.characters.join(', '))+'</p>':'')+'<b class="small">Suggested coverage</b><ul>'+s.coverage.map(v=>'<li class="small">'+safe(v)+'</li>').join('')+'</ul></div>');
  renderList('aiPrompts',breakdown,'aiBreakdown',s=>'<div class="scene"><h4>'+s.index+'. '+safe(s.heading)+'</h4><textarea readonly style="min-height:120px">'+safe(s.prompt)+'</textarea></div>');
 }
 window.remove=remove;window.toggleTask=(id,v)=>{const t=data.tasks.find(x=>x.id===id);if(t){t.done=v;save()}};window.advanceShot=id=>{const s=data.shots.find(x=>x.id===id);if(s){s.status=s.status==='Planned'?'Ready':s.status==='Ready'?'Complete':'Planned';save()}};
