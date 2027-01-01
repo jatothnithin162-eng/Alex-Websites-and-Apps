@@ -48,6 +48,30 @@ try {
  const universalFiles=await page.locator('#hmFileList').innerText();
  if(!universalFiles.includes('docs/universal-delivery-blueprint.md')||!universalFiles.includes('docs/dependency-resolution.md')) throw new Error('Universal delivery blueprint or dependency resolution file missing.');
  if(!(await page.locator('#humanTaskList').innerText()).includes('[Universal]')) throw new Error('Universal workstream tasks were not added.');
+ await page.locator('#hmPageBrand').fill('Human Mode Studio QA');
+ await page.locator('#hmPagePreset').selectOption('business');
+ await page.locator('#hmGeneratePages').click();
+ if(!(await page.locator('#hmPagesStatus').textContent()).includes('Created 6 page files')) throw new Error('Multi-page website builder failed.');
+ await page.locator('#hmAssetPage').fill('Home');
+ await page.locator('#hmAssetBrief').fill('Explain the product and its value.');
+ await page.locator('#hmGenerateContentPlan').click();
+ if(!(await page.locator('#hmContentPlanStatus').textContent()).includes('Created copy and image-placement plan')) throw new Error('Content and image placement planner failed.');
+ await page.locator('#hmAdName').fill('QA launch campaign');
+ await page.locator('#hmGenerateAdKit').click();
+ if(!(await page.locator('#hmAdStatus').textContent()).includes('Created 3 editable ad creative')) throw new Error('Ad creative kit failed.');
+ await page.locator('#hmAppName').fill('QA Companion App');
+ await page.locator('#hmGenerateAppKit').click();
+ if(!(await page.locator('#hmAppKitStatus').textContent()).includes('Created app folder starter')) throw new Error('App and API starter failed.');
+ await page.locator('#hmGamePipelineName').fill('QA Open World');
+ await page.locator('#hmGamePipelineKind').selectOption('AAA');
+ await page.locator('#hmGenerateGameKit').click();
+ if(!(await page.locator('#hmGameKitStatus').textContent()).includes('Created 17 game production stages')) throw new Error('Game art and production pipeline failed.');
+ await page.locator('#hmGenerateIntegrationKit').click();
+ if(!(await page.locator('#hmIntegrationStatus').textContent()).includes('Created an integration register')) throw new Error('Integration and release manifest failed.');
+ const creationFiles=await page.locator('#hmFileList').innerText();
+ for(const expected of ['pages/home.html','pages.css','docs/home-content-image-plan.md','ads/banner-creative.svg','app/openapi.json','game/production-pipeline.json','docs/integrations-and-release-manifest.md']){
+  if(!creationFiles.includes(expected)) throw new Error('Creation workbench file missing: '+expected);
+ }
  await page.locator('#hmValidateBuild').click();
  if(!(await page.locator('#hmBuildStatus').textContent()).includes('Validation passed')) throw new Error('Human Mode production validation failed: '+await page.locator('#hmBuildReport').textContent());
  const zipPromise=page.waitForEvent('download');
