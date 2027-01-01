@@ -167,6 +167,18 @@ export class AlexJobStore {
       await this.state.storage.setAlarm(Date.now() + 100);
       return json({ok:true,id:job.id,status:job.status});
     }
+    if (path === "/browser/put" && request.method === "POST") {
+      const value = await request.json();
+      await this.state.storage.put("browserSession", value);
+      return json({ ok: true });
+    }
+    if (path === "/browser/get" && request.method === "GET") {
+      return json((await this.state.storage.get("browserSession")) || {});
+    }
+    if (path === "/browser/delete" && request.method === "POST") {
+      await this.state.storage.delete("browserSession");
+      return json({ ok: true });
+    }
     const auth = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"");
     let job = await this.state.storage.get("job");
     if (!job || !auth || auth !== job.accessKey) return json({error:"Job not found or access denied."},404);
