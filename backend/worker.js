@@ -115,7 +115,7 @@ async function firecrawlRequest(env, path, init = {}) {
 async function browserSessionRoute(request, env, userId, url) {
   if (!env.ALEX_JOBS) return json({ error: "Browser session storage is not configured." }, 503);
   const method = request.method, path = url.pathname;
-  const body = method === "POST" ? await request.json().catch(() => ({})) : {};
+  const body = method !== "GET" ? await request.json().catch(() => ({})) : {};
   const agent = safeAgent(body.agent || url.searchParams.get("agent"));
   const stub = env.ALEX_JOBS.get(env.ALEX_JOBS.idFromName("browser:" + userId + ":" + agent));
   if (path === "/browser/session" && method === "POST") {
