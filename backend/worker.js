@@ -91,8 +91,26 @@ async function verifyFirebaseToken(request) {
   }
   const pem = firebaseCertCache.certs[header.kid];
   if (!pem) throw Object.assign(new Error("Sign-in key is not recognized."), { status: 401 });
-  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, "").replace(/\\s/g, "")), c => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey("spki", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const cert = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, "").replace(/\\s/g, "")), c => c.charCodeAt(0));
+  function derItem(bytes, offset) {
+    const start = offset, tag = bytes[offset++], firstLength = bytes[offset++];
+    let length = firstLength;
+    if (firstLength & 0x80) {
+      const count = firstLength & 0x7f;
+      length = 0;
+      for (let i = 0; i < count; i++) length = length * 256 + bytes[offset++];
+    }
+    return { tag, start, contentStart: offset, end: offset + length, next: offset + length };
+  }
+  const certificate = derItem(cert, 0);
+  const tbs = derItem(cert, certificate.contentStart);
+  let cursor = tbs.contentStart;
+  let item = derItem(cert, cursor);
+  if (item.tag === 0xa0) cursor = item.next;
+  for (let i = 0; i < 5; i++) cursor = derItem(cert, cursor).next;
+  const spki = derItem(cert, cursor);
+  const publicKeyDer = cert.slice(spki.start, spki.next);
+  const key = await crypto.subtle.importKey("spki", publicKeyDer, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
   const signature = Uint8Array.from(atob(parts[2].replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(parts[2].length / 4) * 4, "=")), c => c.charCodeAt(0));
   const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, signature, new TextEncoder().encode(parts[0] + "." + parts[1]));
   if (!valid) throw Object.assign(new Error("Sign-in token signature is invalid."), { status: 401 });
