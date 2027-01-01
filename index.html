@@ -94,10 +94,20 @@
 <div class="eyebrow">PROJECT SCALE & ARCHITECTURE</div><h2 style="margin:6px 0">Plan a complete production — from MVP to enterprise / AAA</h2>
 <p class="smalltext">Human Mode can organize projects of any planned size into systems, modules, milestones and department tasks. Actual delivery still depends on engineering, tools, people, infrastructure and testing.</p>
 <div class="twocol">
-<div><label class="fieldlabel" for="hmProjectScale">Production scale</label><select class="field" id="hmProjectScale"><option value="Prototype">Prototype / proof of concept</option><option value="MVP">MVP / first release</option><option value="Growth">Full product / growth scale</option><option value="Enterprise">Large enterprise platform</option><option value="AAA">AAA / large 3D multiplayer game</option></select></div>
+<div><label class="fieldlabel" for="hmProjectScale">Production scale</label><select class="field" id="hmProjectScale"><option value="Prototype">Prototype / proof of concept</option><option value="MVP">MVP / first release</option><option value="Growth">Full product / growth scale</option><option value="Enterprise">Large enterprise platform</option><option value="AAA">AAA / large 3D multiplayer game</option><option value="Unlimited">Any scale / modular multi-team project</option></select></div>
 <div><label class="fieldlabel" for="hmProjectArchetype">Project architecture</label><select class="field" id="hmProjectArchetype"><option value="Custom">Custom project</option><option value="Social platform">Social network (Instagram / Facebook style)</option><option value="Video platform">Video platform (YouTube style)</option><option value="Search platform">Search / web platform (Google style)</option><option value="Battle royale">Online battle royale (Free Fire / PUBG style)</option><option value="Open world">Open-world 3D game (GTA-style)</option><option value="Multiplayer game">Online multiplayer game</option></select></div>
 </div>
 <div class="toolrow"><button type="button" class="btn primary" id="hmGenerateRoadmap">Generate full production roadmap</button><button type="button" class="btn" id="hmGenerateArchitecture">Generate architecture pack</button><span class="smalltext" id="hmRoadmapStatus" role="status" aria-live="polite">Creates staged tasks across planning, design, engineering, security, QA and release.</span></div>
+</div>
+
+<div class="panel" id="hmUniversalPlanner">
+ <div class="eyebrow">NO PROJECT-SIZE CEILING · UNIVERSAL DELIVERY</div>
+ <h2 style="margin:6px 0">Build any size project — one module at a time</h2>
+ <p class="smalltext">For projects larger than a single team or tool can deliver, create a scalable delivery map. Every dependency or current limitation gets a resolution path, alternative, and acceptance gate — not a dead end.</p>
+ <label class="fieldlabel" for="hmUniversalScope">Full project vision and required outcomes</label>
+ <textarea id="hmUniversalScope" rows="5" placeholder="Describe the complete product or game, users, platforms, key systems, scale, online/offline needs, security, performance and success criteria..."></textarea>
+ <div class="toolrow"><button type="button" class="btn primary" id="hmUniversalGenerate">Create universal delivery plan</button><span class="smalltext" id="hmUniversalStatus" role="status" aria-live="polite">Creates workstreams, dependencies, alternatives, stage gates and build order.</span></div>
+ <div class="notice">No fixed project-size limit in the planning model. Actual execution is staged and depends on compute, people, budget, licenses, platform approvals and external services.</div>
 </div>
 <div class="human-overview">
 <div class="human-overview-head"><div><div class="eyebrow">PRODUCTION TEAMS</div><h2>Human Mode departments</h2><p class="smalltext">Select a department to focus the workspace and assign your next task.</p></div><span class="tag">11 departments</span></div>
@@ -415,6 +425,47 @@ let added=0;
 for(let i=0;i<stages.length;i++){const title='['+scale+'] '+stages[i][0];if(existing.has(title.toLowerCase()))continue;humanTasks.push({id:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),title,discipline:stages[i][1],priority:scale==='AAA'||scale==='Enterprise'?'High':'Medium',status:'To do'});added++}
 $('humanNotes').value=($('humanNotes').value.trim()?$('humanNotes').value.trim()+'\\n\\n':'')+'PRODUCTION PLAN\\nScale: '+scale+'\\nArchitecture: '+archetype+'\\nCategory: '+category+'\\nPlanned modules: '+stages.map((s,i)=>(i+1)+'. '+s[0]+' — '+s[1]).join('\\n');
 persistHumanTasks();refreshHumanTasks();$('hmRoadmapStatus').textContent=added+' staged tasks added ('+stages.length+' roadmap stages; '+(stages.length-added)+' already existed). Save project to keep the roadmap and files.';$('humanStatus').textContent='Production roadmap generated for '+archetype+' at '+scale+' scale. Complete and test each stage before marking it Done.';
+};
+
+
+/* Universal project delivery planner: no fixed project-size ceiling; blockers become actionable workstreams. */
+$('hmUniversalGenerate').onclick=()=>{
+ const vision=$('hmUniversalScope').value.trim(),title=$('humanTitle').value.trim()||'Untitled Alex project',scale=$('hmProjectScale').value,type=$('hmProjectArchetype').value,category=$('humanCategory').value;
+ if(!vision){$('hmUniversalStatus').textContent='Add the project vision and required outcomes first.';$('hmUniversalScope').focus();return}
+ const stages=[
+ ['Product discovery and acceptance criteria','Planning & product requirements','Convert the complete vision into measurable user outcomes, non-functional requirements and acceptance tests.'],
+ ['System decomposition and module boundaries','Planning & product requirements','Split the system into independently buildable modules with clear APIs, ownership and contracts.'],
+ ['Platform, engine and technology selection','Backend & APIs','Select web/mobile/game engines, runtimes, databases, cloud, networking and delivery tools against requirements.'],
+ ['Architecture, data model and integration contracts','Backend & APIs','Define service boundaries, data ownership, event flows, APIs, schemas and versioning.'],
+ ['Security, privacy, compliance and threat model','Database & security','Map identities, permissions, secrets, data lifecycle, abuse cases, legal obligations and review gates.'],
+ ['Design system and user experience','UI / UX design','Define interaction patterns, accessibility, localization, responsive layouts and design assets.'],
+ ['Core vertical slice implementation','Frontend engineering','Build one end-to-end representative path through client, backend, data and deployment.'],
+ ['Parallel module implementation and integration','Backend & APIs','Deliver modules in dependency order with CI, contract tests, integration environments and release branches.'],
+ ['Content, assets and specialist pipelines','3D / CGI / VFX / animation','Build media, game worlds, models, animation, audio, datasets or domain assets with versioned pipelines.'],
+ ['Scale, reliability and performance engineering','Testing & quality','Run load, latency, memory, resilience, accessibility, device and security tests against targets.'],
+ ['Release engineering and platform approvals','Deployment & operations','Create reproducible builds, signing, staging, store/certification submissions, rollout and rollback plans.'],
+ ['Operations, monitoring and continuous expansion','Deployment & operations','Operate the product, respond to incidents, patch dependencies and extend capacity by measured demand.']
+ ];
+ const modules=[
+ ['Core product and user experience','User journeys, screens, workflows, accessibility and localization.'],
+ ['Identity and trust','Authentication, authorization, account recovery, abuse prevention and audit trails.'],
+ ['Domain systems','Business rules, game systems, content workflows and core application services.'],
+ ['Data and storage','Schemas, transactions, object storage, retention, backups and migrations.'],
+ ['Network and integrations','APIs, events, realtime channels, third-party providers and versioned contracts.'],
+ ['Scale and resilience','Caching, queues, partitioning, autoscaling, observability, failover and disaster recovery.'],
+ ['Security and governance','Threat modelling, secrets, privacy, compliance, moderation and incident response.'],
+ ['Build and release','Source control, CI/CD, automated tests, artifacts, environments and rollback.']
+ ];
+ const tasks=stages.map((s,i)=>({id:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+i),title:'[Universal] '+s[0],discipline:s[1],priority:'High',status:'To do'}));
+ const existing=new Set(humanTasks.map(t=>String(t.title||'').toLowerCase()));let added=0;
+ for(const t of tasks)if(!existing.has(t.title.toLowerCase())){humanTasks.push(t);added++}
+ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const blueprint='# Universal delivery blueprint — '+title+'\n\n## Vision\n'+vision+'\n\n## Project profile\n- Category: '+category+'\n- Architecture archetype: '+type+'\n- Planning scale: '+scale+'\n- Scaling policy: no fixed product-size ceiling; add modules, services, teams and regions through measured stage gates.\n\n## System module map\n'+modules.map((m,i)=>(i+1)+'. **'+m[0]+'** — '+m[1]).join('\n')+'\n\n## Delivery workstreams\n'+stages.map((s,i)=>(i+1)+'. **'+s[0]+'** ('+s[1]+')\n   - '+s[2]).join('\n')+'\n\n## Dependency and blocker resolution policy\nFor each unavailable tool, skill, license, approval, infrastructure component or specialist: record the exact dependency; identify an open-source or lower-cost alternative where viable; define an adapter or staged integration; assign an owner and prerequisite; and add a verification gate. Never mark a dependent deliverable complete until its real integration and acceptance test pass.\n\n## Execution strategy\n1. Establish a working vertical slice.\n2. Freeze module contracts and integration tests.\n3. Build independent modules in parallel where dependencies allow.\n4. Integrate continuously and keep deployable increments.\n5. Scale infrastructure from measured load, not assumptions.\n6. Release progressively with monitoring, rollback and recovery drills.\n\n## Completion rule\nA stage is complete only when its artifacts exist, automated checks pass, acceptance criteria are met and dependencies are recorded. This blueprint is a delivery plan, not evidence that the product has already been implemented.';
+ const dependency='# Dependency resolution register — '+title+'\n\n| Dependency or blocker | Required resolution | Verification gate |\n|---|---|---|\n| Missing specialist capability | Train, hire, contract or integrate a validated specialist tool | Demonstrated output and peer review |\n| Missing engine or SDK | Install supported toolchain or select compatible alternative | Reproducible build on clean runner |\n| Compute or storage capacity | Benchmark, estimate, provision and autoscale in stages | Load and recovery tests |\n| Third-party service unavailable | Adapter interface, alternate provider or self-hosted option | Contract and failover tests |\n| Platform permission or certification | Start application process and maintain compliant fallback scope | Approval or documented release restriction |\n| Security or privacy gap | Threat model, least privilege, encryption and audit controls | Independent security tests |\n| Budget or schedule constraint | Re-scope release phases; preserve architecture and prioritize core vertical slice | Approved stage plan and measurable milestone |\n\n## Rule\nA blocker changes the plan and dependency order; it does not silently disappear. If no safe or lawful route exists, state the exact constraint and redesign the affected feature.';
+ hmFiles={...hmFiles,'docs/universal-delivery-blueprint.md':blueprint,'docs/dependency-resolution.md':dependency};hmSelected='docs/universal-delivery-blueprint.md';$('humanFileName').value=hmSelected;$('humanEditor').value=blueprint;hmPersist();hmRenderFiles();persistHumanTasks();refreshHumanTasks();
+ $('humanNotes').value=($('humanNotes').value.trim()?$('humanNotes').value.trim()+'\n\n':'')+'UNIVERSAL DELIVERY PLAN CREATED\nVision: '+vision+'\nWorkstreams: '+stages.length+'\nCore modules: '+modules.length+'\nPolicy: blockers become dependencies with resolution paths and verification gates.';
+ $('hmUniversalStatus').textContent='Universal plan created: '+stages.length+' workstreams, '+modules.length+' core modules, dependency-resolution register and acceptance gates. '+added+' new tasks added. Save project to preserve it.';
+ $('humanStatus').textContent='Universal project plan generated. Implement modules in dependency order and verify each before marking it complete.';
 };
 
 function updateHumanGuide(){const t=$('humanCategory').value;$('humanChecklist').textContent=humanGuides[t];$('humanTools').textContent=t==='Website'?'Website workspace selected: pages, responsive UI, accessibility, APIs, SEO and deployment.':t==='App'?'App workspace selected: screens, navigation, permissions, backend, device testing and release.':'Game workspace selected: gameplay, engine, assets, CGI/VFX, animation, audio and performance.'}
