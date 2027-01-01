@@ -42,10 +42,16 @@ try {
  if((await page.locator('#humanTaskCount').textContent()).trim()!=='11 tasks') throw new Error('Reopening a Human Mode project did not restore its task list.');
  if(await page.locator('#hmProjectScale').inputValue()!=='AAA') throw new Error('Reopening a Human Mode project did not restore its production scale.');
 
+ await page.locator('#hmValidateBuild').click();
+ if(!(await page.locator('#hmBuildStatus').textContent()).includes('Validation passed')) throw new Error('Human Mode production validation failed: '+await page.locator('#hmBuildReport').textContent());
+ const zipPromise=page.waitForEvent('download');
+ await page.locator('#hmExportBuildZip').click();
+ const zipDownload=await zipPromise;
+ if(!zipDownload.suggestedFilename().endsWith('.zip')) throw new Error('Production source ZIP export failed.');
  const downloadPromise=page.waitForEvent('download');
  await page.locator('#hmExportFiles').click();
  const download=await downloadPromise;
  if(!download.suggestedFilename().endsWith('.json')) throw new Error('Human Mode workspace export failed.');
  if(errors.length) throw new Error(errors.join('\n'));
- console.log('PASS: Human Mode login, navigation, AAA open-world roadmap, task status, multi-file editing, preview, save and export.');
+ console.log('PASS: Human Mode login, AAA open-world roadmap, multi-file editing, preview, save/reopen, production validation, source ZIP and workspace export.');
 } finally { await browser.close(); }
