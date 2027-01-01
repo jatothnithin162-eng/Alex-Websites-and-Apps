@@ -3,7 +3,7 @@ import fs from "node:fs";
 
 const source = fs.readFileSync("index.html", "utf8");
 const start = source.indexOf("function resolveAiPreviewAsset(files,sourcePath,extension){");
-const end = source.indexOf("$(\"generateBtn\").onclick", start);
+const end = source.indexOf("$('generateBtn').onclick", start);
 assert(start >= 0 && end > start, "AI preview helpers were not found in index.html.");
 const helpers = new Function(source.slice(start, end) + "; return { resolveAiPreviewAsset, composeAiPreview };")();
 const { resolveAiPreviewAsset, composeAiPreview } = helpers;
