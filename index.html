@@ -654,7 +654,7 @@ $('hmMakeGame').onclick=()=>{const title=$('hmGameTitle').value.trim()||'Alex Ar
 
 (async()=>{
  const status=document.getElementById("agentBrowserStatus");
- try{const r=await fetch(getAlexBackendUrl().replace(/\\/$/,"")+"/browser/health");const d=await r.json();if(!r.ok)throw new Error(d.error||"Health check failed.");status.textContent=d.browserConfigured&&d.storageConfigured?"Browser backend ready. Sign in to start an isolated agent session.":!d.browserConfigured?"Browser provider key is not configured on the backend.":"Browser session storage is not configured on the backend."}
+ try{const r=await fetch(getAlexBackendUrl().replace(/\/$/,"")+"/browser/health");const d=await r.json();if(!r.ok)throw new Error(d.error||"Health check failed.");status.textContent=d.browserConfigured&&d.storageConfigured?"Browser backend ready. Sign in to start an isolated agent session.":!d.browserConfigured?"Browser provider key is not configured on the backend.":"Browser session storage is not configured on the backend."}
  catch(e){status.textContent="Browser backend check failed: "+e.message}
 })();
 async function agentBrowserRequest(path, method, body) {
