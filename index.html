@@ -295,21 +295,26 @@ $('clearAiChat').onclick=()=>{aiChatHistory=[];window.speechSynthesis?.cancel();
 $('runPreview').onclick=()=>{syncAiCurrentFile();const doc=composeAiPreview(aiProjectFiles);if(!doc.trim()){notify('aiMessage','Generate or enter index.html first.');return}$('aiPreview').srcdoc=doc;notify('aiMessage','Preview refreshed from the multi-file workspace.')};
 async function applyAiProjectChange(request){
  syncAiCurrentFile();
- const code=composeAiPreview(aiProjectFiles).trim();
- if(!code){notify('aiMessage','Generate or paste project code first.');return}
+ const files={...aiProjectFiles};
+ if(!Object.values(files).some(value=>String(value||'').trim())){notify('aiMessage','Generate or paste project files first.');return}
  const button=$('applyAiChanges');if(button.disabled)return;
- button.disabled=true;button.textContent='Alex is updating…';notify('aiMessage','Alex is reviewing the complete project. Existing project files will be preserved.');
+ button.disabled=true;button.textContent='Alex is updating all files…';notify('aiMessage','Alex is reviewing and editing the complete multi-file project. HTML, CSS and JavaScript files are sent together.');
  try{
-  const r=await alexBackendFetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'edit_project',changeRequest:request,code,projectType:$('aiType').value})});
+  const r=await alexBackendFetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'edit_project',changeRequest:request,files,code:composeAiPreview(files),projectType:$('aiType').value})});
   const data=await r.json();if(!r.ok)throw new Error(data.error||'AI edit failed (HTTP '+r.status+').');
-  if(!data.code)throw new Error('Alex did not return updated project code.');
-  aiProjectFiles['index.html']=data.code;
-  setAiProjectFiles(aiProjectFiles,'index.html');
+  if(data.files&&typeof data.files==='object'&&!Array.isArray(data.files)){
+   const returned=Object.entries(data.files).filter(([name,value])=>typeof name==='string'&&typeof value==='string'&&name.trim()&&name.length<=180);
+   if(!returned.length)throw new Error('Alex returned an empty project file set.');
+   aiProjectFiles=Object.fromEntries(returned);
+  }else if(data.code){aiProjectFiles={'index.html':data.code}}
+  else throw new Error('Alex did not return updated project files.');
+  const selected=Object.prototype.hasOwnProperty.call(aiProjectFiles,aiCurrentFile)?aiCurrentFile:(Object.keys(aiProjectFiles)[0]||'index.html');
+  setAiProjectFiles(aiProjectFiles,selected);
   const previewCode=composeAiPreview(aiProjectFiles);
   $('aiPreview').srcdoc=previewCode;
   if(activeProjectId){const existing=projects.find(p=>p.id===activeProjectId);if(existing)saveProject(existing.title,existing.type,previewCode,{...aiProjectFiles},activeProjectId)}
-  notify('aiMessage','Changes applied. Preview refreshed. All project files preserved.'+(activeProjectId?' Saved to My Projects.':' Review, then save your new project to My Projects.'));
-  speakAiMode('I have applied your requested project changes. Please review the preview.');
+  notify('aiMessage','Multi-file changes applied. Updated '+Object.keys(aiProjectFiles).length+' project file(s); preview refreshed.'+(activeProjectId?' Saved to My Projects.':' Review, then save your new project to My Projects.'));
+  speakAiMode('I have updated the project files. Please review the preview.');
  }catch(e){notify('aiMessage','Could not apply changes: '+e.message)}
  finally{button.disabled=false;button.textContent='Apply changes with Alex'}
 }
