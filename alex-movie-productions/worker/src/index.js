@@ -33,6 +33,8 @@ export default {
     if (request.method !== "POST" || url.pathname !== "/api/film-assist") {
       return json({ error: "Not found." }, 404, origin);
     }
+    if (!env.APP_ACCESS_TOKEN) return json({ error: "Server secret APP_ACCESS_TOKEN is not configured." }, 503, origin);
+    if (request.headers.get("X-App-Token") !== env.APP_ACCESS_TOKEN) return json({ error: "Access token is missing or invalid." }, 401, origin);
     if (!env.GEMINI_API_KEY) return json({ error: "Server secret GEMINI_API_KEY is not configured." }, 503, origin);
     let body;
     try { body = await request.json(); } catch { return json({ error: "Request must be valid JSON." }, 400, origin); }
