@@ -252,7 +252,7 @@ function resolveAiPreviewAsset(files,sourcePath,extension){
   return parts.join("/");
  };
  const target=normalize(raw);if(!target)return null;
- const matches=Object.entries(files).filter(([name])=>new RegExp("\\\\."+extension+"$","i").test(name));
+ const matches=Object.entries(files).filter(([name])=>new RegExp("\\."+extension+"$","i").test(name));
  const exact=matches.find(([name])=>normalize(name)===target);
  if(exact)return exact[1];
  const basename=target.split("/").pop();
@@ -261,15 +261,15 @@ function resolveAiPreviewAsset(files,sourcePath,extension){
 }
 function composeAiPreview(files){
  let html=files["index.html"]||"";if(!html.trim())return "";
- html=html.replace(/<link\\b[^>]*>/gi,tag=>{
+ html=html.replace(/<link\b[^>]*>/gi,tag=>{
   const match=tag.match(/href=["']([^"']+)["']/i);if(!match)return tag;
   const css=resolveAiPreviewAsset(files,match[1],"css");
-  return css!==null?"<style>"+css.replace(/<\\/style/gi,"<\\\\/style")+"</style>":tag;
+  return css!==null?"<style>"+css.replace(/<\/style/gi,"<\\/style")+"</style>":tag;
  });
- html=html.replace(/<script\\b[^>]*src=["'][^"']+["'][^>]*>\\s*<\\/script>/gi,tag=>{
+ html=html.replace(/<script\b[^>]*src=["'][^"']+["'][^>]*>\s*<\/script>/gi,tag=>{
   const match=tag.match(/src=["']([^"']+)["']/i);if(!match)return tag;
   const js=resolveAiPreviewAsset(files,match[1],"js");
-  return js!==null?"<script>"+js.replace(/<\\/script/gi,"<\\\\/script")+"</scr"+"ipt>":tag;
+  return js!==null?"<script>"+js.replace(/<\/script/gi,"<\\/script")+"</scr"+"ipt>":tag;
  });
  return html;
 }
