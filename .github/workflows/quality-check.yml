@@ -99,3 +99,6 @@ jobs:
 
           print("Required files, manifest JSON/icons, inline JavaScript and Worker checks passed.")
           PY
+
+      - name: Test AI multi-file preview resolution
+        run: node tests/ai-preview.test.mjs
