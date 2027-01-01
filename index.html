@@ -260,10 +260,13 @@ function speakAiAnswer(text){
 async function sendAiChat(){
  const message=$('aiChatInput').value.trim();
  if(!message){notify('aiChatAnswer','Type or speak a question first.');return}
+ syncAiCurrentFile();
+ const projectFiles=Object.entries(aiProjectFiles).map(([name,content])=>({name,content:String(content||'').slice(0,18000)}));
+ const projectContext=JSON.stringify({projectType:$('aiType').value,selectedFile:aiCurrentFile,files:projectFiles}).slice(0,60000);
  const button=$('sendAiChat');button.disabled=true;button.textContent='Alex is thinking…';
- notify('aiChatAnswer','Alex is preparing an answer…');
+ notify('aiChatAnswer','Alex is checking your current project and preparing an answer…');
  try{
-  const response=await fetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'chat',message,language:$('aiVoiceLanguage').value,history:aiChatHistory.slice(-12)})});
+  const response=await fetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'chat',message,language:$('aiVoiceLanguage').value,history:aiChatHistory.slice(-12),projectContext})});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'AI request failed');
   if(!data.reply)throw new Error('The AI backend returned an empty answer.');
