@@ -51,17 +51,39 @@ jobs:
           fi
           npx wrangler deploy
 
-      - name: Detect optional Firebase smoke-test token
+      - name: Create temporary Firebase identity for authenticated smoke tests
         id: smoke-auth
         env:
-          FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
+          FIREBASE_PROJECT_ID: aiex-websites-and-apps
+          FIREBASE_TEST_EMAIL: alex-ci-${{ github.run_id }}-${{ github.run_attempt }}@example.com
         run: |
-          if [ -n "$FIREBASE_TEST_ID_TOKEN" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-            echo "Authenticated live Gemini smoke tests are skipped until FIREBASE_TEST_ID_TOKEN is configured."
+          set -euo pipefail
+          FIREBASE_API_KEY="$(python3 - <<'PY'
+          import re
+          source = open("login.html", encoding="utf-8").read()
+          match = re.search(r'apiKey:\\s*"([^"]+)"', source)
+          if not match:
+              raise SystemExit("Firebase web API key was not found in login.html.")
+          print(match.group(1))
+          PY
+          )"
+          PASSWORD="$(openssl rand -base64 30 | tr -d '\n')aA1!"
+          jq -n --arg email "$FIREBASE_TEST_EMAIL" --arg password "$PASSWORD" '{email:$email,password:$password,returnSecureToken:true}' > /tmp/alex-firebase-signup.json
+          HTTP_CODE="$(curl -sS -o /tmp/alex-firebase-signup-response.json -w '%{http_code}' \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/alex-firebase-signup.json \
+            "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$FIREBASE_API_KEY")"
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Could not create the temporary Firebase test identity (HTTP $HTTP_CODE)."
+            jq -r '.error.message // "Firebase sign-up failed."' /tmp/alex-firebase-signup-response.json || true
+            exit 1
           fi
+          TOKEN="$(jq -r '.idToken // empty' /tmp/alex-firebase-signup-response.json)"
+          test -n "$TOKEN" || (echo "Firebase did not return a test ID token." && exit 1)
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
+          echo "Created a temporary Firebase identity for live AI tests."
 
       - name: Verify AI backend rejects unsigned requests
         env:
@@ -83,7 +105,7 @@ jobs:
         if: steps.smoke-auth.outputs.enabled == 'true'
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
-          FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
+          FIREBASE_TEST_ID_TOKEN: ${{ steps.smoke-auth.outputs.token }}
         run: |
           HTTP_CODE="$(curl -sS --retry 2 --retry-delay 2 --retry-all-errors \
             -o /tmp/alex-gemini-response.json -w '%{http_code}' \
@@ -103,7 +125,7 @@ jobs:
         if: steps.smoke-auth.outputs.enabled == 'true'
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
-          FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
+          FIREBASE_TEST_ID_TOKEN: ${{ steps.smoke-auth.outputs.token }}
         run: |
           HTTP_CODE="$(curl -sS --retry 2 --retry-delay 2 --retry-all-errors \
             -o /tmp/alex-generate-response.json -w '%{http_code}' \
@@ -124,7 +146,7 @@ jobs:
         if: steps.smoke-auth.outputs.enabled == 'true'
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
-          FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
+          FIREBASE_TEST_ID_TOKEN: ${{ steps.smoke-auth.outputs.token }}
         run: |
           jq -n '{prompt:"Create a small responsive website with a heading, a button and a short description.",projectType:"Website",output:"Multi-file browser project (HTML, CSS and JavaScript)",skillLevel:"Beginner"}' > /tmp/alex-multifile-request.json
           HTTP_CODE="$(curl -sS --retry 2 --retry-delay 2 --retry-all-errors \
@@ -168,7 +190,7 @@ jobs:
         if: steps.smoke-auth.outputs.enabled == 'true'
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
-          FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
+          FIREBASE_TEST_ID_TOKEN: ${{ steps.smoke-auth.outputs.token }}
         run: |
           jq -n --arg code '<!doctype html><html><head><title>Alex Edit Test</title></head><body><h1>Original heading</h1></body></html>' '{mode:"edit_project",projectType:"Website",changeRequest:"Change the heading text to Updated by Alex and preserve the page title.",code:$code}' > /tmp/alex-edit-request.json
           HTTP_CODE="$(curl -sS --retry 2 --retry-delay 2 --retry-all-errors \
@@ -188,7 +210,7 @@ jobs:
         if: steps.smoke-auth.outputs.enabled == 'true'
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
-          FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
+          FIREBASE_TEST_ID_TOKEN: ${{ steps.smoke-auth.outputs.token }}
         run: |
           for TYPE in Game App; do
             PROMPT="Create a small playable or interactive $TYPE prototype with a clear title, responsive layout, working controls and a restart or reset action."
@@ -208,3 +230,30 @@ jobs:
             jq -e '.agents | length == 3' "/tmp/alex-$TYPE-response.json" >/dev/null
             echo "$TYPE request returned a complete HTML prototype through all three agents."
           done
+
+      - name: Delete temporary Firebase smoke-test identity
+        if: always() && steps.smoke-auth.outputs.enabled == 'true'
+        env:
+          FIREBASE_TEST_ID_TOKEN: ${{ steps.smoke-auth.outputs.token }}
+        run: |
+          set -euo pipefail
+          FIREBASE_API_KEY="$(python3 - <<'PY'
+          import re
+          source = open("login.html", encoding="utf-8").read()
+          match = re.search(r'apiKey:\\s*"([^"]+)"', source)
+          if not match:
+              raise SystemExit("Firebase web API key was not found.")
+          print(match.group(1))
+          PY
+          )"
+          jq -n --arg idToken "$FIREBASE_TEST_ID_TOKEN" '{idToken:$idToken}' > /tmp/alex-firebase-delete.json
+          HTTP_CODE="$(curl -sS -o /tmp/alex-firebase-delete-response.json -w '%{http_code}' \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/alex-firebase-delete.json \
+            "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=$FIREBASE_API_KEY")"
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Warning: temporary Firebase test identity cleanup returned HTTP $HTTP_CODE."
+            jq -r '.error.message // "No details."' /tmp/alex-firebase-delete-response.json || true
+          else
+            echo "Temporary Firebase test identity deleted."
+          fi
