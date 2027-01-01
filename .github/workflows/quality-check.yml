@@ -79,7 +79,17 @@ jobs:
           if worker_check.returncode:
               raise SystemExit("Worker JavaScript syntax error:\\n" + worker_check.stderr)
 
+          app_text = (root / "index.html").read_text()
+          if app_text.count("await alexBackendFetch(getShareBackend(),{method:'POST'") != 3:
+              raise SystemExit("Screen Sharing and Blueprinter backend requests must use authenticated fetch.")
+          if "await fetch(getShareBackend(),{method:'POST'" in app_text:
+              raise SystemExit("Found an unauthenticated POST to the AI backend.")
+
           worker_text = (root / "backend/worker.js").read_text()
+          if r'replace(/^Bearer\s+/i' not in worker_text or r'replace(/^Bearer\\s+/i' in worker_text:
+              raise SystemExit("Firebase Bearer token parsing must use a real whitespace matcher.")
+          if r'max-age=(\d+)' not in worker_text:
+              raise SystemExit("Firebase certificate cache max-age parsing is invalid.")
           if "await verifyFirebaseToken(request);" not in worker_text:
               raise SystemExit("Worker POST routes must verify Firebase authentication.")
           if '"x-goog-api-key": env.GEMINI_API_KEY' not in worker_text:
