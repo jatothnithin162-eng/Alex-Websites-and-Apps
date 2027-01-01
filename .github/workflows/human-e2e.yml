@@ -1,4 +1,4 @@
-name: Alex Human Mode browser tests — production pipeline
+name: Alex Human Mode universal-scale delivery tests
 
 on:
   push:
