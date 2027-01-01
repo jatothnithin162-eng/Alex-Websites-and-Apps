@@ -56,7 +56,7 @@ export default {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: instructions }] },
         contents: [{ role: "user", parts: [{ text: screenplay }] }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.35, maxOutputTokens: 8192 }
+        generationConfig: { responseMimeType: "application/json", maxOutputTokens: 8192 }
       })
     });
     const raw = await upstream.text();
