@@ -667,7 +667,7 @@ async function agentBrowserRequest(path, method, body) {
 }
 document.getElementById("startAgentBrowser").onclick=async()=>{
  const agent=document.getElementById("browserAgent").value,b=document.getElementById("startAgentBrowser");b.disabled=true;b.textContent="Starting…";
- try{const d=await agentBrowserRequest("/browser/session","POST",{agent});document.getElementById("agentBrowserStatus").textContent="Isolated browser ready for "+agent+". Expires: "+(d.expiresAt||"provider TTL 30 minutes")+". "+(d.liveViewUrl||"Live view URL unavailable.");document.getElementById("agentBrowserOutput").textContent=d.liveViewUrl||"Session created."}
+ try{const d=await agentBrowserRequest("/browser/session","POST",{agent});document.getElementById("agentBrowserStatus").textContent="Isolated browser ready for "+agent+". Expires: "+(d.expiresAt||"provider TTL 30 minutes")+". "+(d.liveViewUrl||"Live view URL unavailable.");const out=document.getElementById("agentBrowserOutput");out.textContent="";const live=d.interactiveLiveViewUrl||d.liveViewUrl;if(live){const link=document.createElement("a");link.href=live;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Open remote browser";out.append(link)}else out.textContent="Session created; no live view URL was returned."}
  catch(e){document.getElementById("agentBrowserStatus").textContent=e.message}finally{b.disabled=false;b.textContent="Start isolated browser"}
 };
 document.getElementById("runAgentBrowser").onclick=async()=>{
