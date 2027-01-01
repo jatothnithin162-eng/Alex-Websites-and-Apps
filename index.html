@@ -207,6 +207,14 @@
 </div></main></div>
 <script>
 const $=id=>document.getElementById(id);const KEY='alex_webapps_projects_v2';let projects=JSON.parse(localStorage.getItem(KEY)||'[]');let shareStream=null;let speech=null;let provider=null;const ALEX_BACKEND_DEFAULT='https://alex-websites-and-apps.jatothnithin162.workers.dev';function getAlexBackendUrl(){return (localStorage.getItem('alex_ai_backend_url')||ALEX_BACKEND_DEFAULT).trim().replace(/\/$/,'')}
+async function alexBackendFetch(url,options={}) {
+ if(!window.alexGetIdToken) throw new Error("Alex sign-in is still loading. Wait a moment and retry.");
+ const token=await window.alexGetIdToken();
+ if(!token){window.location.href="./login.html";throw new Error("Sign in is required. Opening the secure sign-in page.");}
+ const headers=new Headers(options.headers||{});
+ headers.set("Authorization","Bearer "+token);
+ return fetch(url,{...options,headers});
+}
 function saveProjects(){localStorage.setItem(KEY,JSON.stringify(projects));if($('projectCount'))$('projectCount').textContent=projects.length;renderProjects()}
 function notify(id,msg){$(id).textContent=msg}
 function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('crumbName').textContent=({home:'Dashboard',ai:'AI Mode',human:'Human Mode',share:'Screen Sharing',blueprint:'Blueprinter',plugins:'Plugin Option',projects:'My Projects'})[name]||name;window.scrollTo({top:0,behavior:'smooth'})}
@@ -244,7 +252,7 @@ function composeAiPreview(files){
  });
  return html;
 }
-$('generateBtn').onclick=async()=>{const prompt=$('aiPrompt').value.trim();if(!prompt){notify('aiMessage','Enter your project description first.');return}const backendUrl=getAlexBackendUrl();if(!backendUrl){notify('aiMessage','Connect the secure AI backend first. Opening the backend settings now.');showView('plugins');notify('providerStatus','Paste your deployed https://…workers.dev URL, save it, then test the connection. The Gemini API key must be stored as a Cloudflare Worker secret.');$('backendUrl').focus();return}const b=$('generateBtn');b.disabled=true;b.textContent='Generating…';try{const r=await fetch(backendUrl.replace(/\/$/,''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,skillLevel:$('aiLevel').value,projectType:$('aiType').value,output:$('aiOutput').value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Backend returned HTTP '+r.status);if(data.files&&typeof data.files==="object"){setAiProjectFiles(data.files,data.defaultFile||"index.html")}else if(data.code){setAiProjectFiles({"index.html":data.code},"index.html")}else throw new Error('No project files returned');const previewCode=composeAiPreview(aiProjectFiles);activeProjectId=null;saveProject(prompt.slice(0,70)||'AI project',data.projectType||$('aiType').value,previewCode,{...aiProjectFiles});const agentNames=(data.agents||[]).map(a=>a.name+' ✓').join(' · ');const spoken='Your project is generated. '+(agentNames?'The '+agentNames.replace(/ ✓/g,'')+' have finished. ':'')+'Review the preview, then save or export.';notify('aiMessage','AI build complete. '+(agentNames?'Agents: '+agentNames+'. ':'')+(data.note||'Review the preview, then save or export.'));speakAiMode(spoken);$('runPreview').click()}catch(e){notify('aiMessage','Generation failed: '+e.message+'. Check the Worker URL, deployment and Gemini quota.')}finally{b.disabled=false;b.textContent='Generate project files'}};
+$('generateBtn').onclick=async()=>{const prompt=$('aiPrompt').value.trim();if(!prompt){notify('aiMessage','Enter your project description first.');return}const backendUrl=getAlexBackendUrl();if(!backendUrl){notify('aiMessage','Connect the secure AI backend first. Opening the backend settings now.');showView('plugins');notify('providerStatus','Paste your deployed https://…workers.dev URL, save it, then test the connection. The Gemini API key must be stored as a Cloudflare Worker secret.');$('backendUrl').focus();return}const b=$('generateBtn');b.disabled=true;b.textContent='Generating…';try{const r=await alexBackendFetch(backendUrl.replace(/\/$/,''),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,skillLevel:$('aiLevel').value,projectType:$('aiType').value,output:$('aiOutput').value})});const data=await r.json();if(!r.ok)throw new Error(data.error||'Backend returned HTTP '+r.status);if(data.files&&typeof data.files==="object"){setAiProjectFiles(data.files,data.defaultFile||"index.html")}else if(data.code){setAiProjectFiles({"index.html":data.code},"index.html")}else throw new Error('No project files returned');const previewCode=composeAiPreview(aiProjectFiles);activeProjectId=null;saveProject(prompt.slice(0,70)||'AI project',data.projectType||$('aiType').value,previewCode,{...aiProjectFiles});const agentNames=(data.agents||[]).map(a=>a.name+' ✓').join(' · ');const spoken='Your project is generated. '+(agentNames?'The '+agentNames.replace(/ ✓/g,'')+' have finished. ':'')+'Review the preview, then save or export.';notify('aiMessage','AI build complete. '+(agentNames?'Agents: '+agentNames+'. ':'')+(data.note||'Review the preview, then save or export.'));speakAiMode(spoken);$('runPreview').click()}catch(e){notify('aiMessage','Generation failed: '+e.message+'. Check the Worker URL, deployment and Gemini quota.')}finally{b.disabled=false;b.textContent='Generate project files'}};
 let aiChatHistory=[];
 let aiChatRecognition=null;
 function speakAiAnswer(text){speakAiMode(text)}
@@ -257,7 +265,7 @@ async function sendAiChat(){
  const button=$('sendAiChat');button.disabled=true;button.textContent='Alex is thinking…';
  notify('aiChatAnswer','Alex is checking your current project and preparing an answer…');
  try{
-  const response=await fetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'chat',message,language:$('aiVoiceLanguage').value,history:aiChatHistory.slice(-12),projectContext})});
+  const response=await alexBackendFetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'chat',message,language:$('aiVoiceLanguage').value,history:aiChatHistory.slice(-12),projectContext})});
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'AI request failed');
   if(!data.reply)throw new Error('The AI backend returned an empty answer.');
@@ -292,7 +300,7 @@ async function applyAiProjectChange(request){
  const button=$('applyAiChanges');if(button.disabled)return;
  button.disabled=true;button.textContent='Alex is updating…';notify('aiMessage','Alex is reviewing the complete project. Existing project files will be preserved.');
  try{
-  const r=await fetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'edit_project',changeRequest:request,code,projectType:$('aiType').value})});
+  const r=await alexBackendFetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'edit_project',changeRequest:request,code,projectType:$('aiType').value})});
   const data=await r.json();if(!r.ok)throw new Error(data.error||'AI edit failed (HTTP '+r.status+').');
   if(!data.code)throw new Error('Alex did not return updated project code.');
   aiProjectFiles['index.html']=data.code;
@@ -513,7 +521,7 @@ $('bpConfirmBuild').onclick=async()=>{
  const prompt='You are the AI development team. The owner does not plan to code; AI should implement and ask only for essential decisions/approvals. Work in small milestones, preserve working files, do not delete working work, test each milestone, and report completed/pending/blocked items. Build the first runnable milestone now and provide a continuation note. Never spend money or publish without approval. Use original work; do not copy third-party code, logos, branding, art, characters, maps, music or proprietary text.\nProject: '+buildName+'\nLogo: '+buildLogo+'\nUse the selected project name and logo consistently in the UI, app header, favicon/app icon where applicable, and generated assets. If no logo URL is provided, create an original logo concept and include it in the project.\nType: '+$('bpType').value+'\nPlatform: '+$('bpPlatform').value+'\nScale: '+$('bpScale').value+'\nMode: '+p.mode+'\nAI schedule: '+p.aiHours+' hours/day, '+p.days+' days/week\nOwner involvement: '+p.userMinutes+' minutes/day\nDeadline preference: '+p.target+'\nWork timing: '+p.schedule+'\nPriorities: '+p.priority+'\nRules: '+p.constraints+'\n\nBlueprint:\n'+blueprint;
  try{
   const backendUrl=getShareBackend();
-  const response=await fetch(backendUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'job_start',prompt,projectType:$('bpType').value,output:'First milestone runnable code, tests and continuation summary',skillLevel:'Advanced'})});
+  const response=await alexBackendFetch(backendUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'job_start',prompt,projectType:$('bpType').value,output:'First milestone runnable code, tests and continuation summary',skillLevel:'Advanced'})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not start cloud build');
   bpCloudJob={jobId:data.jobId,accessKey:data.accessKey,backendUrl,title:buildName,prompt,status:'queued',saved:false};
   saveBpCloudJob();$('bpBuildStatus').textContent='Cloud job created. Planner, Builder and Reviewer will run in the background and save each completed stage.';
