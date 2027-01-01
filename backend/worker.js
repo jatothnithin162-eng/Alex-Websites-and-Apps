@@ -91,7 +91,7 @@ async function verifyFirebaseToken(request) {
   }
   const pem = firebaseCertCache.certs[header.kid];
   if (!pem) throw Object.assign(new Error("Sign-in key is not recognized."), { status: 401 });
-  const cert = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, "").replace(/\\s/g, "")), c => c.charCodeAt(0));
+  const cert = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, "").replace(/\s/g, "")), c => c.charCodeAt(0));
   function derItem(bytes, offset) {
     const start = offset, tag = bytes[offset++], firstLength = bytes[offset++];
     let length = firstLength;
