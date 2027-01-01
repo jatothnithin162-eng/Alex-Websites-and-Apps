@@ -306,10 +306,11 @@ $('startAiChatVoice').onclick=()=>{
  const recognition=new SpeechRecognition();aiChatRecognition=recognition;
  recognition.lang=$('aiVoiceLanguage').value;recognition.continuous=false;recognition.interimResults=true;
  recognition.onresult=event=>{let transcript='';for(let i=0;i<event.results.length;i++)transcript+=event.results[i][0].transcript;$('aiChatInput').value=transcript};
- recognition.onerror=event=>notify('aiChatAnswer','Voice input error: '+event.error+'. You can type your question instead.');
- recognition.onend=()=>{$('startAiChatVoice').disabled=false;$('stopAiChatVoice').disabled=true;if(aiChatRecognition===recognition)aiChatRecognition=null;if($('aiChatInput').value.trim())sendAiChat()};
- recognition.start();$('startAiChatVoice').disabled=true;$('stopAiChatVoice').disabled=false;
- notify('aiChatAnswer','Listening. Speak your question now.');
+ let voiceInputFailed=false;
+ recognition.onerror=event=>{voiceInputFailed=true;notify('aiChatAnswer','Voice input error: '+event.error+'. You can type your question instead.');};
+ recognition.onend=()=>{$('startAiChatVoice').disabled=false;$('stopAiChatVoice').disabled=true;if(aiChatRecognition===recognition)aiChatRecognition=null;const shouldSend=!voiceInputFailed&&$('aiChatInput').value.trim();voiceInputFailed=false;if(shouldSend)sendAiChat()};
+ try{recognition.start();$('startAiChatVoice').disabled=true;$('stopAiChatVoice').disabled=false;notify('aiChatAnswer','Listening. Speak your question now.')}
+ catch(error){aiChatRecognition=null;$('startAiChatVoice').disabled=false;$('stopAiChatVoice').disabled=true;notify('aiChatAnswer','Could not start microphone: '+error.message+'. You can type your question instead.');}
 };
 $('stopAiChatVoice').onclick=()=>{if(aiChatRecognition)aiChatRecognition.stop()};
 $('clearAiChat').onclick=()=>{aiChatHistory=[];window.speechSynthesis?.cancel();$('aiChatInput').value='';notify('aiChatAnswer','New AI conversation started.')};
