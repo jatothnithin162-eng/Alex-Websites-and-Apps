@@ -99,7 +99,7 @@ function jobCors(request) {
 const FIREBASE_PROJECT_ID = "aiex-websites-and-apps";
 let firebaseCertCache = { expires: 0, certs: null };
 async function verifyFirebaseToken(request) {
-  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) throw Object.assign(new Error("Sign in is required."), { status: 401 });
   const parts = token.split(".");
   if (parts.length !== 3) throw Object.assign(new Error("Invalid sign-in token."), { status: 401 });
@@ -115,7 +115,7 @@ async function verifyFirebaseToken(request) {
     if (!response.ok) throw Object.assign(new Error("Could not verify sign-in right now."), { status: 503 });
     const certs = await response.json();
     const cc = response.headers.get("cache-control") || "";
-    const age = Number((cc.match(/max-age=(\\d+)/i) || [])[1] || 300);
+    const age = Number((cc.match(/max-age=(\d+)/i) || [])[1] || 300);
     firebaseCertCache = { certs, expires: Date.now() + Math.min(age, 3600) * 1000 };
   }
   const pem = firebaseCertCache.certs[header.kid];
