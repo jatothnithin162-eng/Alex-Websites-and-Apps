@@ -127,6 +127,27 @@
 <div class="human-stats">
 <div><span>TOTAL TASKS</span><strong id="hmTotal">0</strong></div><div><span>TO DO</span><strong id="hmTodo">0</strong></div><div><span>IN PROGRESS</span><strong id="hmDoing">0</strong></div><div><span>COMPLETED</span><strong id="hmDone">0</strong></div>
 </div></div>
+<div class="panel" id="hmBudgetChoice">
+ <div class="eyebrow">STEP 1 · PROJECT FUNDING MODEL</div>
+ <h2 style="margin:6px 0">Choose how this project should be built</h2>
+ <p class="smalltext">Choose the cost model first. Human Mode will use this decision when preparing the project scope, tools, architecture, team plan and delivery stages. Any project size can be planned in modules.</p>
+ <div class="twocol" style="margin-top:14px">
+  <button type="button" class="card" id="hmNoCostChoice" aria-pressed="false" style="text-align:left;color:var(--text);cursor:pointer">
+   <span class="tag">WITHOUT COST</span><h3>Free / zero paid budget</h3>
+   <p class="smalltext">Prefer free and open-source tools, free tiers, local development and self-hosted options. Avoid paid APIs, subscriptions and paid assets unless you later approve them.</p>
+  </button>
+  <button type="button" class="card" id="hmWithCostChoice" aria-pressed="false" style="text-align:left;color:var(--text);cursor:pointer">
+   <span class="tag">WITH COST</span><h3>Budget-enabled project</h3>
+   <p class="smalltext">Allow paid cloud, APIs, software, licensed assets, specialist services and team resources where they are justified. Nothing is purchased without approval.</p>
+  </button>
+ </div>
+ <div id="hmBudgetDetails" hidden style="margin-top:12px">
+  <label class="fieldlabel" for="hmBudgetAmount">Optional total budget / currency</label>
+  <input class="field" id="hmBudgetAmount" placeholder="Example: ₹50,000 or To be estimated">
+  <p class="smalltext">You can leave this blank. Human Mode will estimate cost categories during planning; estimates are not purchases or quotes.</p>
+ </div>
+ <div class="notice" id="hmBudgetStatus" role="status" aria-live="polite">Select one option to begin project planning.</div>
+</div>
 <div class="panel">
 <h3>Human Mode production workspace</h3>
 <p class="smalltext">Plan and manage detailed website, app and game builds. Tasks, notes and working files are saved in this browser when you save the project.</p>
@@ -496,7 +517,7 @@ document.querySelectorAll('.human-dept').forEach(b=>b.addEventListener('click',(
 function refreshHumanTasks(){const el=$('humanTaskList');$('humanTaskCount').textContent=humanTasks.length+' tasks';refreshHumanMetrics();if(!humanTasks.length){el.innerHTML='<div class="empty">No tasks yet. Add the first task.</div>';return}el.innerHTML=humanTasks.map(t=>'<div class="project"><div><strong>'+escapeHtml(t.title)+'</strong><small>'+escapeHtml(t.discipline)+' · '+escapeHtml(t.priority)+'</small></div><div class="row"><select data-task-status="'+escapeHtml(t.id)+'"><option '+(t.status==='To do'?'selected':'')+'>To do</option><option '+(t.status==='In progress'?'selected':'')+'>In progress</option><option '+(t.status==='Done'?'selected':'')+'>Done</option></select><button type="button" class="btn small danger" data-task-delete="'+escapeHtml(t.id)+'">Remove</button></div></div>').join('');el.querySelectorAll('[data-task-status]').forEach(x=>x.onchange=()=>{const task=humanTasks.find(t=>t.id===x.dataset.taskStatus);if(task){task.status=x.value;persistHumanTasks();refreshHumanMetrics();$('humanTools').textContent='Task status updated to '+x.value+'.'}});el.querySelectorAll('[data-task-delete]').forEach(x=>x.onclick=()=>{const index=humanTasks.findIndex(t=>t.id===x.dataset.taskDelete);if(index!==-1){humanTasks.splice(index,1);persistHumanTasks();refreshHumanTasks()}})}
 $('addHumanTask').onclick=addHumanTaskNow;
 $('humanTaskInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addHumanTaskNow();}});
-$('saveHuman').onclick=()=>{const title=$('humanTitle').value.trim()||'Human Mode project';const file=$('humanFileName').value.trim()||'README.md';window.alexHumanWorkingFiles=window.alexHumanWorkingFiles||{};const completeFiles={...hmFiles,...window.alexHumanWorkingFiles};completeFiles[file]=$('humanEditor').value;if(hmSelected&&$('hmMultiEditor'))completeFiles[hmSelected]=$('hmMultiEditor').value;window.alexHumanWorkingFiles={...completeFiles};hmFiles={...completeFiles};hmPersist();hmRenderFiles();const fileNames=Object.keys(completeFiles).sort();const content='# '+title+'\\n\\nCategory: '+$('humanCategory').value+'\\nProduction scale: '+$('hmProjectScale').value+'\\nArchitecture: '+$('hmProjectArchetype').value+'\\nMilestone: '+$('humanMilestone').value+'\\n\\n## Requirements\\n'+$('humanNotes').value+'\\n\\n## Tasks\\n'+humanTasks.map(t=>'- ['+t.status+'] '+t.title+' — '+t.discipline+' ('+t.priority+')').join('\\n')+'\\n\\n## Decisions and blockers\\n'+$('humanBlockers').value+'\\n\\n## Project files\\n'+fileNames.map(n=>'### '+n+'\\n\\n'+completeFiles[n]).join('\\n\\n');const savedProject=saveProject(title,'Human Mode',content,completeFiles);savedProject.humanWorkspace={category:$('humanCategory').value,scale:$('hmProjectScale').value,architecture:$('hmProjectArchetype').value,tasks:humanTasks.map(t=>({...t})),notes:$('humanNotes').value,blockers:$('humanBlockers').value,milestone:$('humanMilestone').value,discipline:$('humanDiscipline').value,priority:$('humanPriority').value};saveProjects();$('humanTools').textContent='Saved '+title+' with '+humanTasks.length+' task(s) and '+fileNames.length+' project file(s) in this browser.'};
+$('saveHuman').onclick=()=>{const title=$('humanTitle').value.trim()||'Human Mode project';const file=$('humanFileName').value.trim()||'README.md';window.alexHumanWorkingFiles=window.alexHumanWorkingFiles||{};const completeFiles={...hmFiles,...window.alexHumanWorkingFiles};completeFiles[file]=$('humanEditor').value;if(hmSelected&&$('hmMultiEditor'))completeFiles[hmSelected]=$('hmMultiEditor').value;window.alexHumanWorkingFiles={...completeFiles};hmFiles={...completeFiles};hmPersist();hmRenderFiles();const fileNames=Object.keys(completeFiles).sort();const content='# '+title+'\\n\\nCategory: '+$('humanCategory').value+'\\nProduction scale: '+$('hmProjectScale').value+'\\nArchitecture: '+$('hmProjectArchetype').value+'\\nMilestone: '+$('humanMilestone').value+'\\n\\n## Requirements\\n'+$('humanNotes').value+'\\n\\n## Tasks\\n'+humanTasks.map(t=>'- ['+t.status+'] '+t.title+' — '+t.discipline+' ('+t.priority+')').join('\\n')+'\\n\\n## Decisions and blockers\\n'+$('humanBlockers').value+'\\n\\n## Project files\\n'+fileNames.map(n=>'### '+n+'\\n\\n'+completeFiles[n]).join('\\n\\n');const savedProject=saveProject(title,'Human Mode',content,completeFiles);savedProject.humanWorkspace={category:$('humanCategory').value,scale:$('hmProjectScale').value,architecture:$('hmProjectArchetype').value,budgetMode:window.alexHumanBudgetChoice?.mode||'',budget:window.alexHumanBudgetChoice?.budget||'',tasks:humanTasks.map(t=>({...t})),notes:$('humanNotes').value,blockers:$('humanBlockers').value,milestone:$('humanMilestone').value,discipline:$('humanDiscipline').value,priority:$('humanPriority').value};saveProjects();$('humanTools').textContent='Saved '+title+' with '+humanTasks.length+' task(s) and '+fileNames.length+' project file(s) in this browser.'};
 $('downloadNotes').onclick=()=>{const title=$('humanTitle').value.trim()||'human-mode-project';download(safeName(title)+'-plan.md','# '+title+'\n\nCategory: '+$('humanCategory').value+'\n\n'+$('humanNotes').value+'\n\nMilestone: '+$('humanMilestone').value+'\n\nTasks\n'+humanTasks.map(t=>'- ['+t.status+'] '+t.title+' — '+t.discipline).join('\n')+'\n\nDecisions / blockers\n'+$('humanBlockers').value,'text/markdown')};
 $('saveHumanFile').onclick=()=>{const status=$('humanFileStatus');const name=$('humanFileName').value.trim()||'README.md';const content=$('humanEditor').value;if(!content.trim()){status.textContent='Please write the file content first.';status.style.color='var(--red)';$('humanEditor').focus();return}window.alexHumanWorkingFiles=window.alexHumanWorkingFiles||{};window.alexHumanWorkingFiles[name]=content;status.textContent='✓ '+name+' included in this workspace. Now press “Save project” to keep the complete project.';status.style.color='var(--green)';};
 $('downloadHumanFile').onclick=()=>download($('humanFileName').value||'README.md',$('humanEditor').value,'text/plain');
@@ -1022,6 +1043,29 @@ document.getElementById("stopAgentBrowser").onclick=async()=>{
 
 </script>
 
+<script>
+/* Human Mode funding decision: required before starting a new project plan. */
+(function(){
+ const key='alex_human_budget_mode_v1';
+ const free=$('hmNoCostChoice'),paid=$('hmWithCostChoice'),details=$('hmBudgetDetails'),amount=$('hmBudgetAmount'),status=$('hmBudgetStatus');
+ if(!free||!paid||!details||!amount||!status)return;
+ let choice='';
+ try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&['no-cost','with-cost'].includes(saved.mode)){choice=saved.mode;amount.value=saved.budget||'';}}catch(_){}
+ function render(){
+  const isPaid=choice==='with-cost';
+  free.classList.toggle('selected',choice==='no-cost');paid.classList.toggle('selected',isPaid);
+  free.setAttribute('aria-pressed',String(choice==='no-cost'));paid.setAttribute('aria-pressed',String(isPaid));
+  details.hidden=!isPaid;
+  status.textContent=choice==='no-cost'?'Selected: Without cost. Planning will prioritize free/open-source tools and flag any unavoidable operating costs.':isPaid?'Selected: With cost. Planning may include paid tools and services; no spending happens without your approval.':'Select one option to begin project planning.';
+  window.alexHumanBudgetChoice={mode:choice,budget:amount.value.trim()};
+ }
+ function save(mode){choice=mode;try{localStorage.setItem(key,JSON.stringify({mode,budget:amount.value.trim()}));}catch(_){}render();}
+ free.addEventListener('click',()=>save('no-cost'));
+ paid.addEventListener('click',()=>save('with-cost'));
+ amount.addEventListener('input',()=>{if(choice==='with-cost'){try{localStorage.setItem(key,JSON.stringify({mode:choice,budget:amount.value.trim()}));}catch(_){}window.alexHumanBudgetChoice={mode:choice,budget:amount.value.trim()};}});
+ render();
+})();
+</script>
 <script type="module" id="alexFirebaseSession">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
