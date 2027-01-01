@@ -51,6 +51,18 @@ jobs:
           fi
           npx wrangler deploy
 
+      - name: Detect optional Firebase smoke-test token
+        id: smoke-auth
+        env:
+          FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
+        run: |
+          if [ -n "$FIREBASE_TEST_ID_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "Authenticated live Gemini smoke tests are skipped until FIREBASE_TEST_ID_TOKEN is configured."
+          fi
+
       - name: Verify AI backend rejects unsigned requests
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
@@ -68,7 +80,7 @@ jobs:
           echo "Unsigned AI requests are rejected."
 
       - name: Verify real Gemini chat response
-        if: ${{ secrets.FIREBASE_TEST_ID_TOKEN != '' }}
+        if: steps.smoke-auth.outputs.enabled == 'true'
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
           FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
@@ -88,7 +100,7 @@ jobs:
           jq -e '.reply | type == "string" and length > 0' /tmp/alex-gemini-response.json >/dev/null
           echo "Gemini chat returned a non-empty AI reply successfully."
       - name: Verify AI project generation and returned HTML
-        if: ${{ secrets.FIREBASE_TEST_ID_TOKEN != '' }}
+        if: steps.smoke-auth.outputs.enabled == 'true'
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
           FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
@@ -109,7 +121,7 @@ jobs:
           jq -e '.agents | length == 3' /tmp/alex-generate-response.json >/dev/null
           echo "AI generation returned a complete HTML document and all three agents completed."
       - name: Verify multi-file project generation
-        if: ${{ secrets.FIREBASE_TEST_ID_TOKEN != '' }}
+        if: steps.smoke-auth.outputs.enabled == 'true'
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
           FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
@@ -131,7 +143,7 @@ jobs:
           echo "Multi-file generation returned index.html, styles.css and app.js through all three agents."
 
       - name: Verify multi-file preview composition
-        if: ${{ secrets.FIREBASE_TEST_ID_TOKEN != '' }}
+        if: steps.smoke-auth.outputs.enabled == 'true'
         run: |
           node <<'NODE'
           const fs = require('node:fs');
@@ -153,7 +165,7 @@ jobs:
           NODE
 
       - name: Verify AI can edit an existing project
-        if: ${{ secrets.FIREBASE_TEST_ID_TOKEN != '' }}
+        if: steps.smoke-auth.outputs.enabled == 'true'
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
           FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
@@ -173,7 +185,7 @@ jobs:
           jq -e '.mode == "edit_project" and .updated == true and (.code | type == "string" and test("Updated by Alex"))' /tmp/alex-edit-response.json >/dev/null
           echo "AI applied a requested change to existing project code successfully."
       - name: Verify game and app prototype generation
-        if: ${{ secrets.FIREBASE_TEST_ID_TOKEN != '' }}
+        if: steps.smoke-auth.outputs.enabled == 'true'
         env:
           WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
           FIREBASE_TEST_ID_TOKEN: ${{ secrets.FIREBASE_TEST_ID_TOKEN }}
@@ -185,7 +197,7 @@ jobs:
               -o "/tmp/alex-$TYPE-response.json" -w '%{http_code}' \
               -H "Origin: https://jatothnithin162-eng.github.io" \
               -H "Content-Type: application/json" \
-            -H "Authorization: Bearer $FIREBASE_TEST_ID_TOKEN" \
+              -H "Authorization: Bearer $FIREBASE_TEST_ID_TOKEN" \
               --data-binary @/tmp/alex-type-request.json "$WORKER_URL")"
             if [ "$HTTP_CODE" != "200" ]; then
               echo "$TYPE generation returned HTTP $HTTP_CODE."
