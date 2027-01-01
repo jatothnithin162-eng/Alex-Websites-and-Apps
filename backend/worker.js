@@ -101,6 +101,7 @@ async function verifyFirebaseToken(request) {
 function safeAgent(value) {
   const agent = String(value || "").trim().toLowerCase();
   if (!/^[a-z0-9_-]{1,48}$/.test(agent)) throw Object.assign(new Error("Agent name must use 1–48 letters, numbers, _ or -."), { status: 400 });
+  if (!["planner", "builder", "reviewer", "researcher"].includes(agent)) throw Object.assign(new Error("Unknown agent. Choose Planner, Builder, Reviewer or Research."), { status: 400 });
   return agent;
 }
 async function firecrawlRequest(env, path, init = {}) {
