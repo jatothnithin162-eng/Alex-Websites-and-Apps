@@ -472,23 +472,53 @@ export default {
       }
       if (body.mode === "edit_project") {
         const changeRequest = String(body.changeRequest || "").trim();
-        const existingCode = String(body.code || "").trim();
         const projectType = String(body.projectType || "Website").slice(0,80);
+        const suppliedFiles = body.files && typeof body.files === "object" && !Array.isArray(body.files) ? body.files : null;
+        const existingCode = String(body.code || "").trim();
         if (!changeRequest) return json({ error: "Describe what you want Alex to change." }, 400);
-        if (!existingCode) return json({ error: "Generate or paste project code before requesting changes." }, 400);
         if (changeRequest.length > 12000) return json({ error: "Change request is too long." }, 413);
-        if (existingCode.length > 900000) return json({ error: "Project code is too large to edit in one request." }, 413);
+        let projectFiles = {};
+        if (suppliedFiles) {
+          const entries = Object.entries(suppliedFiles);
+          if (!entries.length || entries.length > 40) return json({ error: "Project must contain between 1 and 40 files." }, 400);
+          let total = 0;
+          for (const [name, content] of entries) {
+            if (!name || name.length > 180 || typeof content !== "string") return json({ error: "Project contains an invalid file entry." }, 400);
+            total += content.length;
+            if (total > 650000) return json({ error: "Project files are too large to edit in one request." }, 413);
+            projectFiles[name] = content;
+          }
+        } else if (existingCode) {
+          if (existingCode.length > 650000) return json({ error: "Project code is too large to edit in one request." }, 413);
+          projectFiles = { "index.html": cleanCode(existingCode) };
+        } else {
+          return json({ error: "Generate or paste project files before requesting changes." }, 400);
+        }
         const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+        const multiFile = Object.keys(projectFiles).length > 1 || Object.keys(projectFiles).some(name => /\\.(css|js|json|md|svg|ts|tsx|jsx)$/i.test(name));
+        if (multiFile) {
+          const source = JSON.stringify(projectFiles);
+          const updated = await askGemini(
+            env, model,
+            "You are Alex, a senior software engineer editing a multi-file " + projectType + " project. Apply the requested changes across every relevant file, not only index.html. Preserve existing filenames and working features; update HTML, CSS, JavaScript and related assets consistently. Add a file only when genuinely needed. Do not silently omit unchanged files. Fix related bugs, preserve relative asset paths, and do not claim unconfigured services are live. Return ONLY valid JSON in the exact shape {\\"files\\":{\\"filename\\":\\"complete file contents\\"}}. Include the complete contents of every project file. No Markdown fences or commentary.",
+            "USER CHANGE REQUEST:\\n" + changeRequest + "\\n\\nCURRENT PROJECT FILES (JSON):\\n" + source,
+            12000
+          );
+          const parsed = parseJsonObject(updated);
+          if (!parsed || !parsed.files || typeof parsed.files !== "object" || Array.isArray(parsed.files)) return json({ error: "Alex could not return a valid multi-file project. Your original files were not changed; try a smaller edit." }, 502);
+          const resultFiles = Object.entries(parsed.files);
+          if (!resultFiles.length || resultFiles.length > 40 || resultFiles.some(([name, content]) => !name || name.length > 180 || typeof content !== "string")) return json({ error: "Alex returned an invalid or incomplete project file set. Your original files were not changed." }, 502);
+          if (resultFiles.reduce((sum, [, content]) => sum + content.length, 0) > 650000) return json({ error: "Updated project files exceed the supported size. Your original files were not changed." }, 502);
+          return json({ files: Object.fromEntries(resultFiles), mode: "edit_project", projectType, updated: true, updatedFileCount: resultFiles.length });
+        }
         const updated = await askGemini(
           env, model,
           "You are Alex, a senior software engineer editing an existing " + projectType + " project. Apply the user's requested changes to the supplied code. Preserve all existing working features unless the user explicitly asks to remove or replace them. Fix related bugs, keep the result responsive and accessible, and do not claim unconfigured services are live. Return ONLY one complete runnable HTML document with inline CSS and JavaScript. No Markdown fences or commentary.",
-          "USER CHANGE REQUEST:\n" + changeRequest + "\n\nCURRENT PROJECT HTML:\n" + cleanCode(existingCode),
+          "USER CHANGE REQUEST:\\n" + changeRequest + "\\n\\nCURRENT PROJECT HTML:\\n" + cleanCode(projectFiles["index.html"]),
           8192
         );
         const code = cleanCode(updated);
-        if (!/^<!doctype html|^<html/i.test(code)) {
-          return json({ error: "Alex could not return a complete updated HTML project. Try a smaller change request." }, 502);
-        }
+        if (!/^<!doctype html|^<html/i.test(code)) return json({ error: "Alex could not return a complete updated HTML project. Try a smaller change request." }, 502);
         return json({ code, mode: "edit_project", projectType, updated: true });
       }
       if (body.mode === "chat") {
