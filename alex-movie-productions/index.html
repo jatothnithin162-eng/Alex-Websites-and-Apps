@@ -25,6 +25,7 @@
 <button data-view="shots">▣ Shot List</button>
 <button data-view="production">✓ Production</button>
 <button data-view="schedule">▦ Schedule</button>
+<button data-view="ai-studio">✧ AI Prep Studio</button>
 </nav>
 <div class="sidefoot">FREE-FIRST WORKSPACE<br>No payment or paid API required for this starter.</div>
 </aside>
@@ -48,6 +49,13 @@
 <section class="view" id="view-story">
 <div class="eyebrow">Writing room</div><h1 class="h1">Story & screenplay</h1><p class="sub">Write and save the film synopsis and screenplay. Use a consistent scene-heading format for production handoff.</p>
 <div class="panel"><label class="fieldlabel" for="synopsis">Synopsis</label><textarea id="synopsis" placeholder="Write the full story summary..."></textarea><label class="fieldlabel" for="screenplay">Screenplay / scenes</label><div class="row" style="margin:8px 0"><button class="btn" type="button" data-insert="INT. LOCATION - DAY">Scene heading</button><button class="btn" type="button" data-insert="ACTION: ">Action</button><button class="btn" type="button" data-insert="CHARACTER NAME\n">Character</button><button class="btn" type="button" data-insert="Dialogue goes here.\n">Dialogue</button><button class="btn" type="button" id="formatScript">Format screenplay</button></div><textarea id="screenplay" style="min-height:360px" placeholder="FADE IN:\n\n1. INT. LOCATION - NIGHT\n\nDescribe the scene...\n\nCHARACTER\nDialogue..."></textarea><div class="row" style="margin-top:12px"><button class="btn primary" id="saveStory">Save writing</button><button class="btn" id="downloadScript">Download screenplay .txt</button></div><div class="small" id="storyStatus" aria-live="polite"></div></div>
+</section>
+<section class="view" id="view-ai-studio">
+<div class="eyebrow">Film pre-production assistant</div><h1 class="h1">AI Prep Studio</h1>
+<p class="sub">Turn a screenplay draft into a practical scene breakdown, suggested coverage and visual prompts. This version uses transparent, local rules in your browser; it does not call an AI model.</p>
+<div class="panel"><h3>1 · Analyze screenplay</h3><label class="fieldlabel" for="aiSource">Screenplay text</label><textarea id="aiSource" style="min-height:250px" placeholder="Paste or write scenes using headings such as INT. HOUSE - NIGHT or EXT. STREET - DAY."></textarea><div class="row" style="margin-top:10px"><button class="btn primary" id="analyzeScript">Create scene breakdown</button><button class="btn" id="loadSavedScript">Load saved screenplay</button></div><div class="small" id="aiStatus" aria-live="polite">Use numbered or standard INT./EXT. scene headings for best results.</div></div>
+<div class="panel"><div class="row between"><h3>2 · Scene breakdown</h3><button class="btn" id="copyBreakdown">Copy breakdown</button></div><div id="aiBreakdown" class="list"><div class="empty">Analyze a screenplay to create the breakdown.</div></div></div>
+<div class="panel"><div class="row between"><h3>3 · Visual-generation prompts</h3><button class="btn" id="copyPrompts">Copy all prompts</button></div><div id="aiPrompts" class="list"><div class="empty">Prompts will appear after analysis.</div></div><div class="notice">These are text prompts only. You still need a separate image or video generation service to render visuals. Review camera, continuity, safety and production feasibility before use.</div></div>
 </section>
 <section class="view" id="view-characters">
 <div class="eyebrow">Casting and continuity</div><h1 class="h1">Character studio</h1><p class="sub">Create a character bible to keep names, motivations, appearance and story arcs consistent.</p>
@@ -92,12 +100,42 @@ $('addShot').onclick=()=>{const scene=$('shotScene').value.trim();if(!scene)retu
 $('addTask').onclick=()=>{const name=$('taskName').value.trim();if(!name)return alert('Enter a task.');data.tasks.push({id:Date.now(),name,stage:$('taskStage').value,due:$('taskDue').value,done:false});$('taskName').value='';$('taskDue').value='';save()};
 function remove(kind,id){data[kind]=data[kind].filter(x=>x.id!==id);save()}
 function renderList(id,items,kind,body){$(id).innerHTML=items.length?items.map(x=>body(x)).join(''):'<div class="empty">Nothing here yet.</div>'}
+
+function sceneBreakdown(source){
+ const lines=source.replace(/\\r/g,'').split('\\n'), scenes=[];let current=null;
+ const heading=/^(?:\\d+\\.?\\s*)?(INT\\.|EXT\\.|INT\\/EXT\\.|EST\\.)\\s+(.+?)(?:\\s+-\\s+(DAY|NIGHT|DAWN|DUSK|MORNING|EVENING|CONTINUOUS|LATER))?$/i;
+ for(const line of lines){const s=line.trim();const m=s.match(heading);if(m){if(current)scenes.push(current);current={heading:s,location:m[2].trim(),time:m[3]||'Not specified',text:[]}}else if(current&&s)current.text.push(s)}
+ if(current)scenes.push(current);
+ return scenes.map((s,i)=>{const body=s.text.join(' '),low=body.toLowerCase(),suggest=[];
+ if(/fight|attack|chase|run|escape|crash|explosion/.test(low))suggest.push('Wide master for geography, handheld or tracking coverage for movement, then inserts for key action details.');
+ if(/cry|tear|smile|fear|realiz|whisper|love|angry|shock/.test(low))suggest.push('Close-up or medium close-up for emotional beats; hold long enough for performance.');
+ if(/phone|letter|photo|key|door|weapon|object|message/.test(low))suggest.push('Add an insert shot of the story-critical object or information.');
+ if(/crowd|city|village|mountain|forest|building|street|room/.test(low))suggest.push('Capture an establishing wide shot to orient the audience.');
+ if(!suggest.length)suggest.push('Cover with a master wide, a medium for the main action, and close-ups for important reactions.');
+ return {...s,index:i+1,summary:body.slice(0,360)+(body.length>360?'…':''),coverage:suggest}});
+}
+function buildVisualPrompt(s){return 'Cinematic storyboard frame for '+s.heading+'. Show: '+(s.summary||'the main action of the scene')+'. Composition: clear subject and readable screen direction; lighting and mood should support the scene. Maintain character appearance, wardrobe, props and location continuity. Film production concept art, realistic staging, no text, no logos.'}
+function analyzeScript(){
+ const source=$('aiSource').value.trim();if(!source){$('aiStatus').textContent='Paste a screenplay or load the saved draft first.';return}
+ const scenes=sceneBreakdown(source);if(!scenes.length){$('aiStatus').textContent='No standard scene headings found. Add headings such as INT. ROOM - NIGHT or EXT. ROAD - DAY.';return}
+ data.aiBreakdown=scenes.map(s=>({...s,prompt:buildVisualPrompt(s)}));save();
+ $('aiStatus').textContent=scenes.length+' scenes identified. Suggestions are rule-based starting points, not AI analysis.';
+}
+function copyText(value){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(value).then(()=>{$('aiStatus').textContent='Copied to clipboard.'}).catch(()=>fallbackCopy(value))}else fallbackCopy(value)}
+function fallbackCopy(value){const t=document.createElement('textarea');t.value=value;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');$('aiStatus').textContent='Copied to clipboard.'}catch(e){$('aiStatus').textContent='Copy failed; select and copy the text manually.'}t.remove()}
+$('analyzeScript').onclick=analyzeScript;
+$('loadSavedScript').onclick=()=>{$('aiSource').value=data.screenplay||'';$('aiStatus').textContent=data.screenplay?'Saved screenplay loaded.':'No saved screenplay yet.'};
+$('copyBreakdown').onclick=()=>copyText((data.aiBreakdown||[]).map(s=>s.index+'. '+s.heading+'\\nSummary: '+s.summary+'\\nCoverage: '+s.coverage.join(' ')).join('\\n\\n'));
+$('copyPrompts').onclick=()=>copyText((data.aiBreakdown||[]).map(s=>s.index+'. '+s.heading+'\\n'+s.prompt).join('\\n\\n'));
 function renderSchedule(){const dated=data.tasks.filter(t=>t.due).slice().sort((a,b)=>a.due.localeCompare(b.due));const today=new Date();today.setHours(0,0,0,0);$('scheduleOpen').textContent=data.tasks.filter(t=>!t.done).length;$('scheduleDated').textContent=dated.length;$('scheduleOverdue').textContent=dated.filter(t=>!t.done&&new Date(t.due+'T00:00:00')<today).length;renderList('scheduleList',dated,'tasks',t=>'<div class="item"><div><b>'+safe(t.name)+'</b><small>'+safe(t.stage)+' · Due '+safe(t.due)+'</small></div><span class="pill">'+(t.done?'Complete':new Date(t.due+'T00:00:00')<today?'Overdue':'Upcoming')+'</span></div>')};$('exportSchedule').onclick=()=>{const rows=[['Task','Stage','Due date','Status'],...data.tasks.filter(t=>t.due).sort((a,b)=>a.due.localeCompare(b.due)).map(t=>[t.name,t.stage,t.due,t.done?'Complete':'Open'])];download('alex-production-schedule.csv',rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n'),'text/csv')};function render(){ $('projectTitle').value=data.title;$('genre').value=data.genre;$('logline').value=data.logline;$('synopsis').value=data.synopsis;$('screenplay').value=data.screenplay;
 $('statScenes').textContent=(data.screenplay.match(/^\s*\d+\.\s+(INT\.|EXT\.)/gm)||[]).length;$('statCharacters').textContent=data.characters.length;$('statTasks').textContent=data.tasks.filter(t=>t.done).length;
 renderList('characterList',data.characters,'characters',x=>'<div class="item"><div><b>'+safe(x.name)+'</b><small>'+safe(x.role)+' · '+safe(x.profile)+'</small></div><button class="btn danger" onclick="remove(\'characters\','+x.id+')">Delete</button></div>');
 renderList('boardList',data.boards,'boards',x=>'<div class="scene"><div class="row between"><h4>'+safe(x.scene)+' · '+safe(x.panel)+'</h4><button class="btn danger" onclick="remove(\'boards\','+x.id+')">Delete</button></div>'+(x.image?'<img src="'+x.image+'" alt="Storyboard reference" style="display:block;width:100%;max-height:280px;object-fit:contain;background:#080b11;border-radius:9px;margin:10px 0">':'')+'<p>'+safe(x.visual)+'</p></div>');
 renderList('shotList',data.shots,'shots',x=>'<div class="item"><div><b>'+safe(x.scene)+' · '+safe(x.type)+'</b><small>'+safe(x.location)+' · '+safe(x.movement)+' · '+safe(x.notes)+'</small><small>Status: '+safe(x.status)+'</small></div><div class="row"><button class="btn" onclick="advanceShot('+x.id+')">Next status</button><button class="btn danger" onclick="remove(\'shots\','+x.id+')">Delete</button></div></div>');
 renderList('taskList',data.tasks,'tasks',x=>'<div class="item"><label><input class="check" type="checkbox" '+(x.done?'checked':'')+' onchange="toggleTask('+x.id+',this.checked)"> '+safe(x.name)+'<small>'+safe(x.stage)+(x.due?' · Due: '+safe(x.due):' · No due date')+'</small></label><button class="btn danger" onclick="remove(\'tasks\','+x.id+')">Delete</button></div>');renderSchedule();
+ const breakdown=data.aiBreakdown||[];
+ renderList('aiBreakdown',breakdown,'aiBreakdown',s=>'<div class="scene"><h4>'+s.index+'. '+safe(s.heading)+'</h4><p>'+safe(s.summary||'No action description captured.')+'</p><b class="small">Suggested coverage</b><ul>'+s.coverage.map(v=>'<li class="small">'+safe(v)+'</li>').join('')+'</ul></div>');
+ renderList('aiPrompts',breakdown,'aiBreakdown',s=>'<div class="scene"><h4>'+s.index+'. '+safe(s.heading)+'</h4><textarea readonly style="min-height:120px">'+safe(s.prompt)+'</textarea></div>');
 }
 window.remove=remove;window.toggleTask=(id,v)=>{const t=data.tasks.find(x=>x.id===id);if(t){t.done=v;save()}};window.advanceShot=id=>{const s=data.shots.find(x=>x.id===id);if(s){s.status=s.status==='Planned'?'Ready':s.status==='Ready'?'Complete':'Planned';save()}};
 render();
