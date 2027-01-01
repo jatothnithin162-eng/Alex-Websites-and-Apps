@@ -102,8 +102,8 @@ function remove(kind,id){data[kind]=data[kind].filter(x=>x.id!==id);save()}
 function renderList(id,items,kind,body){$(id).innerHTML=items.length?items.map(x=>body(x)).join(''):'<div class="empty">Nothing here yet.</div>'}
 
 function sceneBreakdown(source){
- const lines=source.replace(/\\r/g,'').split('\\n'), scenes=[];let current=null;
- const heading=/^(?:\\d+\\.?\\s*)?(INT\\.|EXT\\.|INT\\/EXT\\.|EST\\.)\\s+(.+?)(?:\\s+-\\s+(DAY|NIGHT|DAWN|DUSK|MORNING|EVENING|CONTINUOUS|LATER))?$/i;
+ const lines=source.replace(/\r/g,'').split('\n'), scenes=[];let current=null;
+ const heading=/^(?:\d+\.?\s*)?(INT\.|EXT\.|INT\/EXT\.|EST\.)\s+(.+?)(?:\s+-\s+(DAY|NIGHT|DAWN|DUSK|MORNING|EVENING|CONTINUOUS|LATER))?$/i;
  for(const line of lines){const s=line.trim();const m=s.match(heading);if(m){if(current)scenes.push(current);current={heading:s,location:m[2].trim(),time:m[3]||'Not specified',text:[]}}else if(current&&s)current.text.push(s)}
  if(current)scenes.push(current);
  return scenes.map((s,i)=>{const body=s.text.join(' '),low=body.toLowerCase(),suggest=[];
