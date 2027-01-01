@@ -157,6 +157,15 @@
 <div class="card" style="margin-top:12px"><div class="row between"><div><h3>⑥ Visual asset test bench</h3><p class="smalltext">Preview generated logo and motion assets in an isolated frame before using them in your project.</p></div><span class="tag">Live asset test</span></div><div class="toolrow"><button class="btn small" type="button" id="hmPreviewLogoAsset">Preview latest logo</button><button class="btn small" type="button" id="hmPreviewMotionAsset">Preview latest animation</button></div><iframe class="preview" id="hmStudioPreview" title="Production asset preview" sandbox="allow-scripts" style="height:250px;background:#080b11"></iframe><div class="smalltext" id="hmStudioPreviewStatus" role="status" aria-live="polite">Create a logo or animation, then preview it here.</div></div>
 <div class="notice" style="margin-top:12px"><b>Production limits, stated clearly:</b> Logo SVG, design CSS, motion CSS, website source and a playable browser-game starter are generated here. Native Android packaging, professional 3D modelling/rigging, CGI rendering and VFX compositing still need dedicated build engines; those are not being represented as completed tools.</div>
 </div>
+<div class="panel" id="hmFullProductionMap">
+ <div class="eyebrow">END-TO-END PRODUCTION CAPABILITY MAP</div>
+ <h2 style="margin:6px 0">Complete website · app · game production checklist</h2>
+ <p class="smalltext">Create a project-specific capability matrix covering discovery, brand, screens, content, code, media, security, testing, release and operations. It adds actionable tasks and a portable specification to this project.</p>
+ <label class="fieldlabel" for="hmProductionKind">Production type</label>
+ <select class="field" id="hmProductionKind"><option value="Website">Website / web platform</option><option value="App">Mobile / desktop / web app</option><option value="Game">2D / 3D / AAA game</option><option value="All">Cross-platform product (website + app + game)</option></select>
+ <div class="toolrow"><button class="btn primary" type="button" id="hmCreateFullMap">Generate complete production feature map</button><span class="smalltext" id="hmFullMapStatus" role="status" aria-live="polite">Creates a detailed checklist and adds the work to the task board.</span></div>
+ <div class="notice">The map defines required tools and outputs. A checklist entry is not proof that a professional image generator, CGI/VFX engine, native compiler, cloud service or publishing account is already connected.</div>
+</div>
 <div class="grid"><div class="card"><div class="symbol">⌘</div><h3>Code & engineering</h3><p>Frontend, backend, APIs, databases, authentication, cloud, security and deployment.</p><button type="button" class="tag discipline-choice" data-discipline="Frontend engineering">HTML / CSS / JS</button><button type="button" class="tag discipline-choice" data-discipline="Frontend engineering">React</button><button type="button" class="tag discipline-choice" data-discipline="Backend & APIs">Backend</button></div><div class="card"><div class="symbol">◉</div><h3>Design & experience</h3><p>UI/UX, responsive layouts, design systems, accessibility, motion and prototyping.</p><button type="button" class="tag discipline-choice" data-discipline="UI / UX design">UI / UX</button><button type="button" class="tag discipline-choice" data-discipline="UI / UX design">Responsive</button></div><div class="card"><div class="symbol">✧</div><h3>Game production</h3><p>Gameplay, levels, 2D/3D assets, CGI, VFX, animation, physics, lighting, audio and multiplayer.</p><button type="button" class="tag discipline-choice" data-discipline="3D / CGI / VFX / animation">3D / CGI</button><button type="button" class="tag discipline-choice" data-discipline="3D / CGI / VFX / animation">VFX</button><button type="button" class="tag discipline-choice" data-discipline="3D / CGI / VFX / animation">Animation</button></div></div>
 
 <div class="panel" id="hmBuildPipeline">
@@ -818,6 +827,85 @@ function hmExportProductionBundle(){
 }
 $('hmValidateBuild').onclick=hmPipelineValidate;$('hmExportBuildZip').onclick=hmExportProductionBundle;
 
+/* End-to-end production capability map: explicit deliverables and staged work. */
+$('hmCreateFullMap').onclick=()=>{
+ const kind=$('hmProductionKind').value;
+ const common=[
+ ['Product discovery, audience research, competitor review and success metrics','Planning & product requirements'],
+ ['Requirements, user stories, scope, acceptance criteria and risk register','Planning & product requirements'],
+ ['Brand naming, logo variants, favicon, app icon and brand guidelines','UI / UX design'],
+ ['Information architecture, sitemap, navigation and user journeys','UI / UX design'],
+ ['Wireframes, responsive layouts, design system, typography, colors and component library','UI / UX design'],
+ ['Copywriting, page text, microcopy, localization, legal and help content','UI / UX design'],
+ ['Image planning: hero, product, profile, thumbnail, gallery, background and exact placement map','UI / UX design'],
+ ['Asset production: image generation/editing, cropping, compression, formats, alt text and licensing checks','UI / UX design'],
+ ['Motion design: loading spinner, skeleton, transitions, hover states, onboarding and reduced-motion mode','UI / UX design'],
+ ['Authentication: sign-up, login, logout, password reset, verification, sessions and roles','Database & security'],
+ ['Frontend structure, reusable components, state, routing, forms and validation','Frontend engineering'],
+ ['Backend services, API contracts, webhooks, queues, integrations and error handling','Backend & APIs'],
+ ['Database schema, migrations, search, caching, backups and data lifecycle','Database & security'],
+ ['Security, privacy, permissions, secrets, encryption, abuse prevention and compliance review','Database & security'],
+ ['Accessibility, SEO/app metadata, analytics, performance and observability','Testing & quality'],
+ ['Unit, integration, end-to-end, device, browser, load and security tests','Testing & quality'],
+ ['Build pipeline, environment configuration, staging, release notes and rollback plan','Deployment & operations'],
+ ['Deployment, domain, SSL, store/platform submission, monitoring and ongoing support','Deployment & operations']
+ ];
+ const website=[
+ ['Page production: landing, about, features, pricing, contact, FAQ, blog, legal, dashboard and custom pages','Frontend engineering'],
+ ['Page-by-page content blocks, CTAs, forms, navigation, footer and responsive states','Frontend engineering'],
+ ['E-commerce where needed: catalog, cart, checkout, payment provider, orders, refunds and inventory','Backend & APIs'],
+ ['SEO: titles, descriptions, canonical URLs, sitemap, robots, structured data and social share cards','Deployment & operations'],
+ ['Ad creative studio plan: display banners, responsive ads, social posts, stories, video ads, thumbnails and campaign variants','UI / UX design'],
+ ['Ad placement plan: page, section, slot dimensions, frequency caps, consent, lazy loading and policy checks','Frontend engineering'],
+ ['CMS/editor, media library, drafts, review workflow, scheduling and publishing','Backend & APIs'],
+ ['Web vitals, CDN, image optimization, browser compatibility and responsive QA','Testing & quality']
+ ];
+ const app=[
+ ['App shell, screen inventory, navigation, onboarding and deep links','UI / UX design'],
+ ['Native/web platform choice, Android/iOS/desktop targets and device compatibility','Android development'],
+ ['Device capabilities: camera, microphone, location, files, notifications and permission prompts','Android development'],
+ ['API client, authentication tokens, offline mode, sync, background jobs and push notifications','Backend & APIs'],
+ ['App data storage, secure key storage, crash reporting and update strategy','Database & security'],
+ ['Accessibility, localization, screen sizes, orientation and assistive technology','Testing & quality'],
+ ['Build signing, package identifiers, release tracks, store listing, screenshots and review submission','Deployment & operations']
+ ];
+ const game=[
+ ['Game design document, genre, pillars, core loop, progression and monetization boundaries','Game design & mechanics'],
+ ['Engine and target platform evaluation: Unreal, Unity, Godot or custom engine','Game design & mechanics'],
+ ['Gameplay systems: input, camera, movement, combat, interaction, inventory and abilities','Game design & mechanics'],
+ ['World building: maps, terrain, biomes, streaming, level design and mission scripting','Game design & mechanics'],
+ ['3D modelling, sculpting, retopology, UVs, materials, textures and asset optimization','3D / CGI / VFX / animation'],
+ ['Character pipeline: concept art, modelling, rigging, skinning, facial rigs and mocap','3D / CGI / VFX / animation'],
+ ['Animation: locomotion, combat, cinematics, blending, inverse kinematics and state machines','3D / CGI / VFX / animation'],
+ ['VFX: particles, destruction, fluids, fire, smoke, magic, weather and post-processing','3D / CGI / VFX / animation'],
+ ['CGI and cinematics: camera, lighting, rendering, compositing, color grading and cutscenes','3D / CGI / VFX / animation'],
+ ['Graphics: shaders, materials, shadows, reflections, LOD, anti-aliasing and frame pacing','3D / CGI / VFX / animation'],
+ ['Physics: collision, rigid bodies, vehicles, ragdolls and simulation','Game design & mechanics'],
+ ['Audio: sound effects, ambience, music, voice-over, spatial audio and mixing','Audio & multiplayer'],
+ ['AI systems: NPC behavior, navigation, crowds, enemies and difficulty','Game design & mechanics'],
+ ['Multiplayer: networking, replication, matchmaking, lobbies, servers and anti-cheat','Audio & multiplayer'],
+ ['Live operations: events, telemetry, moderation, updates and player support','Deployment & operations'],
+ ['Performance: profiling, memory, GPU/CPU budgets, streaming and platform optimization','Testing & quality'],
+ ['Packaging, platform certification, store assets, release branches and post-launch patches','Deployment & operations']
+ ];
+ const selected=kind==='Website'?website:kind==='App'?app:kind==='Game'?game:[...website,...app,...game];
+ const rows=[...common,...selected];
+ const seen=new Set();let added=0;
+ for(const [title,discipline] of rows){
+  const key=title.toLowerCase()+'|'+discipline.toLowerCase();
+  if(seen.has(key))continue;seen.add(key);
+  if(!humanTasks.some(t=>String(t.title||'').toLowerCase()===('[Production] '+title).toLowerCase()&&String(t.discipline||'')===discipline)){
+   humanTasks.push({id:(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)),title:'[Production] '+title,discipline,priority:'High',status:'To do'});added++;
+  }
+ }
+ persistHumanTasks();refreshHumanTasks();
+ const groups=[['Shared product foundation',common],['Selected production type: '+kind,selected]];
+ const lines=['# End-to-end production capability map','', 'Project: '+($('humanTitle').value.trim()||'Untitled project'),'Production type: '+kind,'Generated: '+new Date().toISOString(),'','This is a delivery checklist and capability specification. It does not mean every external engine, service or generator is connected or that listed work is complete.'];
+ for(const [heading,items] of groups){lines.push('','## '+heading);for(const [title,discipline] of items)lines.push('- [ ] '+title+' — '+discipline)}
+ lines.push('','## Release gates','- [ ] Requirements and acceptance criteria approved','- [ ] Design and content reviewed','- [ ] Security and privacy checks passed','- [ ] Automated and manual tests passed','- [ ] Performance and accessibility reviewed','- [ ] Backup, monitoring and rollback prepared','- [ ] Deployment or store submission approved','- [ ] Post-launch support and incident ownership assigned','');
+ hmStudioPut('docs/end-to-end-production-capability-map.md',lines.join('\n'));
+ $('hmFullMapStatus').textContent='Created '+rows.length+' capability checks; added '+added+' new tasks. Open docs/end-to-end-production-capability-map.md in the project file manager.';
+};
 /* Human Mode Production Studio: generated assets become real project files. */
 function hmStudioPut(name,content){hmFiles[name]=content;hmSelected=name;hmPersist();hmRenderFiles();$('hmFilesStatus').textContent='Created '+name+' in the project file manager. Open, edit, preview or download it below.'}
 let hmLatestLogoSvg='',hmLatestMotionCss='';
