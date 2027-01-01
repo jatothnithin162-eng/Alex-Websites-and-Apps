@@ -1,20 +1,27 @@
 # Alex Movie Productions AI Worker
 
-This is a separate Cloudflare Worker for the GitHub Pages film-planning app. It keeps the Gemini key on the server.
+A separate Cloudflare Worker for the GitHub Pages film-planning app. The Gemini API key stays in Cloudflare Worker Secrets and is never sent to the browser.
 
-## Deploy (Cloudflare dashboard; no local computer required)
-1. Create a **new** Worker named \`alex-movie-productions-ai\`. Do not replace the existing \`alex-websites-and-apps\` Worker.
-2. Paste the contents of \`src/index.js\` into the Worker editor and deploy.
-3. In Worker Settings → Variables and Secrets, add a secret named \`GEMINI_API_KEY\`. Paste the Gemini API key there only. Never add it to GitHub, HTML, or a browser field.
-4. Test \`https://YOUR-WORKER.workers.dev/health\`. It should return \`ok: true\` and \`keyConfigured: true\`.
-6. In Alex Movie Productions → AI Prep Studio, enter the Worker URL and use **Connect & test**.
+## One-time setup
+
+1. In GitHub, open the repository **Settings → Secrets and variables → Actions**.
+2. Confirm the existing `CLOUDFLARE_API_TOKEN` and `GEMINI_API_KEY` repository secrets are present. Do not paste either value into source code.
+3. Add a new repository Actions secret named `APP_ACCESS_TOKEN`. Generate a long, random token (at least 32 random bytes) and save it as a secret. Do not reuse your Gemini API key.
+4. If your Cloudflare account cannot be detected automatically, add `CLOUDFLARE_ACCOUNT_ID` as a repository Actions secret.
+5. Open **Actions → Deploy Alex Movie Productions AI Worker → Run workflow**. The workflow stores `GEMINI_API_KEY` and `APP_ACCESS_TOKEN` as Worker secrets and deploys the separate Worker named `alex-movie-productions-ai`.
+6. After the workflow succeeds, test `https://alex-movie-productions-ai.<your-subdomain>.workers.dev/health`. It should report `ok: true` and `keyConfigured: true`.
+7. Open Alex Movie Productions → AI Prep Studio. Enter the Worker URL and the same `APP_ACCESS_TOKEN`, then choose **Connect & test**.
+
+Subsequent changes under `alex-movie-productions/worker/` deploy automatically when pushed to `main`.
 
 ## Routes
-- \`GET /health\` — reports service and whether the secret exists (never reveals it).
-- \`POST /api/film-assist\` — JSON body: \`{"screenplay":"..."}\`; returns scene breakdown JSON.
 
-## Notes
-- The Worker allows browser requests only from the Alex GitHub Pages origin and requires the separate `APP_ACCESS_TOKEN` for generation requests. CORS is not treated as authentication.
+- `GET /health` — reports service status and whether the Gemini secret exists (never reveals it).
+- `POST /api/film-assist` — accepts `{"screenplay":"..."}` with `X-App-Token` and returns a structured scene breakdown.
+
+## Security and usage notes
+
+- Browser requests are restricted by CORS to the Alex GitHub Pages origin. CORS is not authentication; generation requests also require `APP_ACCESS_TOKEN`.
 - Each screenplay request is limited to 24,000 characters.
-- The model is configured as \`gemini-3.8-flash\`; verify that this model is enabled for your Gemini API key. Provider quota, billing eligibility, and model availability are controlled by Google and are not guaranteed to be free.
-- This project does not expose the key to the browser. The GitHub Pages app stores only the public Worker URL.
+- The model is `gemini-3.8-flash`. Google controls model access, quota and pricing. Deployment itself does not run model inference; each real analysis request may incur API charges depending on the API account and quota.
+- Keep the Worker URL and access token private. Never add the Gemini key to GitHub source, HTML, or a browser field.
