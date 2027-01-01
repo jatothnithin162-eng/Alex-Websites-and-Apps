@@ -564,10 +564,20 @@ export default {
         const draftObject = parseJsonObject(draft);
         const hasRequiredProjectFiles = value => value && value.files && typeof value.files === "object" &&
           ["index.html", "styles.css", "app.js"].every(name => typeof value.files[name] === "string" && value.files[name].trim().length > 0);
-        const parsed = hasRequiredProjectFiles(reviewedObject) ? reviewedObject : draftObject;
+        let parsed = hasRequiredProjectFiles(reviewedObject) ? reviewedObject : draftObject;
+        if (!hasRequiredProjectFiles(parsed)) {
+          const repaired = await askGemini(
+            env, model,
+            "You are Alex JSON Repair Agent. Convert the supplied project into valid JSON only. Return exactly {\\"files\\":{\\"index.html\\":\\"...\\",\\"styles.css\\":\\"...\\",\\"app.js\\":\\"...\\"}}. All three file values must be complete, non-empty strings. Escape every quote, newline and backslash correctly. No Markdown, no explanations.",
+            "User request:\\n" + prompt + "\\n\nBuilder output:\\n" + draft + "\\n\nReviewer output:\\n" + reviewed,
+            8192
+          );
+          const repairedObject = parseJsonObject(repaired);
+          if (hasRequiredProjectFiles(repairedObject)) parsed = repairedObject;
+        }
         const files = hasRequiredProjectFiles(parsed) ? parsed.files : null;
         if (!files || !files["index.html"] || !files["styles.css"] || !files["app.js"]) {
-          return json({error:"Multi-file project must include index.html, styles.css and app.js."},502);
+          return json({error:"Multi-file generation failed validation after repair. Please retry with a shorter, clearer project description."},502);
         }
         const cleanFiles = {};
         for (const [name, value] of Object.entries(files)) {
