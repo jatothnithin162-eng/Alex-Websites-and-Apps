@@ -42,6 +42,12 @@ try {
  if((await page.locator('#humanTaskCount').textContent()).trim()!=='11 tasks') throw new Error('Reopening a Human Mode project did not restore its task list.');
  if(await page.locator('#hmProjectScale').inputValue()!=='AAA') throw new Error('Reopening a Human Mode project did not restore its production scale.');
 
+ await page.locator('#hmUniversalScope').fill('Build a global-scale creator platform and open-world multiplayer game with identity, social feeds, video, payments, live services, scalable backend, security, mobile and desktop clients, content pipelines and worldwide operations.');
+ await page.locator('#hmUniversalGenerate').click();
+ if(!(await page.locator('#hmUniversalStatus').textContent()).includes('Universal plan created')) throw new Error('Universal-scale project plan did not generate.');
+ const universalFiles=await page.locator('#hmFileList').innerText();
+ if(!universalFiles.includes('docs/universal-delivery-blueprint.md')||!universalFiles.includes('docs/dependency-resolution.md')) throw new Error('Universal delivery blueprint or dependency resolution file missing.');
+ if(!(await page.locator('#humanTaskList').innerText()).includes('[Universal]')) throw new Error('Universal workstream tasks were not added.');
  await page.locator('#hmValidateBuild').click();
  if(!(await page.locator('#hmBuildStatus').textContent()).includes('Validation passed')) throw new Error('Human Mode production validation failed: '+await page.locator('#hmBuildReport').textContent());
  const zipPromise=page.waitForEvent('download');
@@ -53,5 +59,5 @@ try {
  const download=await downloadPromise;
  if(!download.suggestedFilename().endsWith('.json')) throw new Error('Human Mode workspace export failed.');
  if(errors.length) throw new Error(errors.join('\n'));
- console.log('PASS: Human Mode login, AAA open-world roadmap, multi-file editing, preview, save/reopen, production validation, source ZIP and workspace export.');
+ console.log('PASS: Human Mode login, AAA open-world roadmap, multi-file editing, preview, save/reopen, universal-scale delivery plan, dependency resolution, production validation, source ZIP and workspace export.');
 } finally { await browser.close(); }
