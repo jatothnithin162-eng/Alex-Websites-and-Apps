@@ -295,23 +295,28 @@ $('stopAiChatVoice').onclick=()=>{if(aiChatRecognition)aiChatRecognition.stop()}
 $('clearAiChat').onclick=()=>{aiChatHistory=[];window.speechSynthesis?.cancel();$('aiChatInput').value='';notify('aiChatAnswer','New AI conversation started.')};
 $('runPreview').onclick=()=>{syncAiCurrentFile();const doc=composeAiPreview(aiProjectFiles);if(!doc.trim()){notify('aiMessage','Generate or enter index.html first.');return}$('aiPreview').srcdoc=doc;notify('aiMessage','Preview refreshed from the multi-file workspace.')};
 async function applyAiProjectChange(request){
- const code=$('codeEditor').value.trim();
+ syncAiCurrentFile();
+ const code=composeAiPreview(aiProjectFiles).trim();
  if(!code){notify('aiMessage','Generate or paste project code first.');return}
  const button=$('applyAiChanges');if(button.disabled)return;
- button.disabled=true;button.textContent='Alex is updating…';notify('aiMessage','Alex is applying your requested changes. Your current code will be replaced only after a complete updated project is returned.');
+ button.disabled=true;button.textContent='Alex is updating…';notify('aiMessage','Alex is reviewing the complete project. Existing project files will be preserved.');
  try{
   const r=await fetch(getAlexBackendUrl(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'edit_project',changeRequest:request,code,projectType:$('aiType').value})});
   const data=await r.json();if(!r.ok)throw new Error(data.error||'AI edit failed (HTTP '+r.status+').');
   if(!data.code)throw new Error('Alex did not return updated project code.');
-  $('codeEditor').value=data.code;$('aiPreview').srcdoc=data.code;
-  if(activeProjectId){const existing=projects.find(p=>p.id===activeProjectId);if(existing)saveProject(existing.title,existing.type,data.code,{[$('fileName').value||'index.html']:data.code},activeProjectId)}notify('aiMessage','Changes applied. Preview refreshed.'+(activeProjectId?' Saved to My Projects.':' Review, then save your new project to My Projects.'));
+  aiProjectFiles['index.html']=data.code;
+  setAiProjectFiles(aiProjectFiles,'index.html');
+  const previewCode=composeAiPreview(aiProjectFiles);
+  $('aiPreview').srcdoc=previewCode;
+  if(activeProjectId){const existing=projects.find(p=>p.id===activeProjectId);if(existing)saveProject(existing.title,existing.type,previewCode,{...aiProjectFiles},activeProjectId)}
+  notify('aiMessage','Changes applied. Preview refreshed. All project files preserved.'+(activeProjectId?' Saved to My Projects.':' Review, then save your new project to My Projects.'));
   speakAiMode('I have applied your requested project changes. Please review the preview.');
  }catch(e){notify('aiMessage','Could not apply changes: '+e.message)}
  finally{button.disabled=false;button.textContent='Apply changes with Alex'}
 }
 $('applyAiChanges').onclick=()=>{const request=$('aiChangeRequest').value.trim();if(!request){notify('aiMessage','Describe what you want Alex to change first.');return}applyAiProjectChange(request)};
 $('fixCode').onclick=()=>applyAiProjectChange('Review this complete project, identify and fix obvious HTML, CSS, JavaScript, responsive layout, accessibility and interaction bugs. Preserve all existing features and return a working corrected version.');
-$('downloadFile').onclick=()=>download($('fileName').value||'index.html',$('codeEditor').value,'text/html');$('downloadProject').onclick=()=>{syncAiCurrentFile();download('alex-project.json',JSON.stringify({name:$('aiPrompt').value.slice(0,60)||'Alex project',files:aiProjectFiles},null,2),'application/json')};
+$('downloadFile').onclick=()=>{const name=$('fileName').value||'index.html';const ext=(name.split('.').pop()||'').toLowerCase();const types={html:'text/html',htm:'text/html',css:'text/css',js:'text/javascript',json:'application/json',md:'text/markdown',txt:'text/plain',svg:'image/svg+xml',xml:'application/xml'};download(name,$('codeEditor').value,types[ext]||'text/plain')};$('downloadProject').onclick=()=>{syncAiCurrentFile();download('alex-project.json',JSON.stringify({name:$('aiPrompt').value.slice(0,60)||'Alex project',files:aiProjectFiles},null,2),'application/json')};
 $('saveAiProject').onclick=()=>{if(!$('codeEditor').value.trim()){notify('aiMessage','Generate or enter code first.');return}syncAiCurrentFile();saveProject($('aiPrompt').value.slice(0,70)||'AI project','AI Mode',composeAiPreview(aiProjectFiles),aiProjectFiles);notify('aiMessage','Project saved in My Projects.')};
 $('clearPrompt').onclick=()=>{$('aiPrompt').value='';$('codeEditor').value='';$('aiPreview').srcdoc='';notify('aiMessage','Workspace cleared.')};
 function speakAiMode(text){if(!('speechSynthesis'in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=$('aiVoiceLanguage').value;const prefix=u.lang.split('-')[0];const voices=window.speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(prefix));u.voice=voices[0]||null;window.speechSynthesis.speak(u)}$('testAiVoice').onclick=()=>speakAiMode('Hello. Alex is ready to help you build your website or app.');$('voicePrompt').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){notify('aiMessage','Speech recognition is not supported by this browser.');return}const rec=new SR();rec.lang=$('aiVoiceLanguage').value;rec.onresult=e=>$('aiPrompt').value+=' '+e.results[0][0].transcript;rec.onerror=e=>notify('aiMessage','Voice input error: '+e.error);rec.start();notify('aiMessage','Listening… speak your project requirements.')};
