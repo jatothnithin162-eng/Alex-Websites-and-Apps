@@ -1,7 +1,7 @@
 const ALLOWED_ORIGIN = "https://jatothnithin162-eng.github.io";
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Access-Control-Max-Age": "86400",
   "Content-Type": "application/json; charset=utf-8",
@@ -78,7 +78,7 @@ async function verifyFirebaseToken(request) {
   const header = decode(parts[0]), payload = decode(parts[1]);
   const now = Math.floor(Date.now() / 1000);
   if (header.alg !== "RS256" || !header.kid || payload.iss !== "https://securetoken.google.com/" + FIREBASE_PROJECT_ID ||
-      payload.aud !== FIREBASE_PROJECT_ID || !payload.sub || payload.exp <= now || payload.iat > now + 60) {
+      payload.aud !== FIREBASE_PROJECT_ID || !payload.sub || !Number.isFinite(payload.exp) || !Number.isFinite(payload.iat) || payload.exp <= now || payload.iat > now + 60) {
     throw Object.assign(new Error("Sign-in token is expired or invalid."), { status: 401 });
   }
   if (firebaseCertCache.expires <= Date.now()) {
