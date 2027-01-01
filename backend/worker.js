@@ -59,6 +59,36 @@ function cleanCode(text) {
     .trim();
 }
 
+function parseJsonObject(text) {
+  const raw = String(text || "").trim().replace(/^\u0060\u0060\u0060(?:json)?\s*/i, "").replace(/\s*\u0060\u0060\u0060\s*$/, "").trim();
+  try {
+    const value = JSON.parse(raw);
+    if (value && typeof value === "object" && !Array.isArray(value)) return value;
+  } catch (_) {}
+  const start = raw.indexOf("{");
+  if (start < 0) return null;
+  let depth = 0, quoted = false, escaped = false;
+  for (let i = start; i < raw.length; i++) {
+    const ch = raw[i];
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (ch === "\\") escaped = true;
+      else if (ch === '"') quoted = false;
+      continue;
+    }
+    if (ch === '"') quoted = true;
+    else if (ch === "{") depth++;
+    else if (ch === "}" && --depth === 0) {
+      try {
+        const value = JSON.parse(raw.slice(start, i + 1));
+        if (value && typeof value === "object" && !Array.isArray(value)) return value;
+      } catch (_) {}
+      return null;
+    }
+  }
+  return null;
+}
+
 
 function jobCors(request) {
   const origin = request.headers.get("Origin") || "";
@@ -510,9 +540,13 @@ export default {
           draft,
           8192
         );
-        let parsed;
-        try { parsed = JSON.parse(reviewed); }
-        catch { return json({error:"Multi-file reviewer returned invalid JSON. Try generating again."},502); }
+        // Prefer the reviewer's corrected JSON, but never discard a valid Builder result
+        // merely because the Reviewer adds Markdown or explanatory text around its JSON.
+        const reviewedObject = parseJsonObject(reviewed);
+        const draftObject = parseJsonObject(draft);
+        const parsed = reviewedObject && reviewedObject.files && typeof reviewedObject.files === "object"
+          ? reviewedObject
+          : draftObject;
         const files = parsed && parsed.files && typeof parsed.files === "object" ? parsed.files : null;
         if (!files || !files["index.html"] || !files["styles.css"] || !files["app.js"]) {
           return json({error:"Multi-file project must include index.html, styles.css and app.js."},502);
