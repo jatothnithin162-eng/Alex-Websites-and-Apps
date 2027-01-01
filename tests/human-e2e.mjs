@@ -35,6 +35,13 @@ try {
  await page.waitForFunction(()=>!!document.querySelector('#humanPreview')?.src);
  await page.locator('#saveHuman').click();
  if(!(await page.locator('#humanTools').textContent()).includes('Saved Human Mode AAA Open World Test')) throw new Error('Human Mode project save failed.');
+ await page.locator('[data-view="projects"]').click();
+ const savedRow=page.locator('#projectList .project').filter({hasText:'Human Mode AAA Open World Test'});
+ await savedRow.locator('[data-open-project]').click();
+ await page.locator('#view-human.active').waitFor();
+ if((await page.locator('#humanTaskCount').textContent()).trim()!=='11 tasks') throw new Error('Reopening a Human Mode project did not restore its task list.');
+ if(await page.locator('#hmProjectScale').inputValue()!=='AAA') throw new Error('Reopening a Human Mode project did not restore its production scale.');
+
  const downloadPromise=page.waitForEvent('download');
  await page.locator('#hmExportFiles').click();
  const download=await downloadPromise;
