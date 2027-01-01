@@ -2,7 +2,7 @@ const ALLOWED_ORIGIN = "https://jatothnithin162-eng.github.io";
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Access-Control-Max-Age": "86400",
   "Content-Type": "application/json; charset=utf-8",
   "Vary": "Origin"
@@ -64,6 +64,88 @@ function jobCors(request) {
   const origin = request.headers.get("Origin") || "";
   if (origin && origin !== ALLOWED_ORIGIN) return null;
   return corsHeaders;
+}
+
+
+const FIREBASE_PROJECT_ID = "aiex-websites-and-apps";
+let firebaseCertCache = { expires: 0, certs: null };
+async function verifyFirebaseToken(request) {
+  const token = (request.headers.get("Authorization") || "").replace(/^Bearer\\s+/i, "");
+  if (!token) throw Object.assign(new Error("Sign in is required."), { status: 401 });
+  const parts = token.split(".");
+  if (parts.length !== 3) throw Object.assign(new Error("Invalid sign-in token."), { status: 401 });
+  const decode = value => JSON.parse(atob(value.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(value.length / 4) * 4, "=")));
+  const header = decode(parts[0]), payload = decode(parts[1]);
+  const now = Math.floor(Date.now() / 1000);
+  if (header.alg !== "RS256" || !header.kid || payload.iss !== "https://securetoken.google.com/" + FIREBASE_PROJECT_ID ||
+      payload.aud !== FIREBASE_PROJECT_ID || !payload.sub || payload.exp <= now || payload.iat > now + 60) {
+    throw Object.assign(new Error("Sign-in token is expired or invalid."), { status: 401 });
+  }
+  if (firebaseCertCache.expires <= Date.now()) {
+    const response = await fetch("https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com");
+    if (!response.ok) throw Object.assign(new Error("Could not verify sign-in right now."), { status: 503 });
+    const certs = await response.json();
+    const cc = response.headers.get("cache-control") || "";
+    const age = Number((cc.match(/max-age=(\\d+)/i) || [])[1] || 300);
+    firebaseCertCache = { certs, expires: Date.now() + Math.min(age, 3600) * 1000 };
+  }
+  const pem = firebaseCertCache.certs[header.kid];
+  if (!pem) throw Object.assign(new Error("Sign-in key is not recognized."), { status: 401 });
+  const der = Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, "").replace(/\\s/g, "")), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("spki", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const signature = Uint8Array.from(atob(parts[2].replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(parts[2].length / 4) * 4, "=")), c => c.charCodeAt(0));
+  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, signature, new TextEncoder().encode(parts[0] + "." + parts[1]));
+  if (!valid) throw Object.assign(new Error("Sign-in token signature is invalid."), { status: 401 });
+  return payload.sub;
+}
+function safeAgent(value) {
+  const agent = String(value || "").trim().toLowerCase();
+  if (!/^[a-z0-9_-]{1,48}$/.test(agent)) throw Object.assign(new Error("Agent name must use 1–48 letters, numbers, _ or -."), { status: 400 });
+  return agent;
+}
+async function firecrawlRequest(env, path, init = {}) {
+  if (!env.FIRECRAWL_API_KEY) throw Object.assign(new Error("Browser service is not configured on the backend."), { status: 503 });
+  const response = await fetch("https://api.firecrawl.dev/v2" + path, {
+    ...init, headers: { "Authorization": "Bearer " + env.FIRECRAWL_API_KEY, "Content-Type": "application/json", ...(init.headers || {}) }
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(data.error || data.message || "Browser provider request failed (HTTP " + response.status + ")."), { status: response.status === 429 ? 429 : 502 });
+  return data;
+}
+async function browserSessionRoute(request, env, userId, url) {
+  if (!env.ALEX_JOBS) return json({ error: "Browser session storage is not configured." }, 503);
+  const method = request.method, path = url.pathname;
+  const body = method === "POST" ? await request.json().catch(() => ({})) : {};
+  const agent = safeAgent(body.agent || url.searchParams.get("agent"));
+  const stub = env.ALEX_JOBS.get(env.ALEX_JOBS.idFromName("browser:" + userId + ":" + agent));
+  if (path === "/browser/session" && method === "POST") {
+    const old = await stub.fetch("https://alex-browser/get");
+    const current = await old.json().catch(() => ({}));
+    if (current.sessionId) {
+      try { await firecrawlRequest(env, "/browser/" + encodeURIComponent(current.sessionId), { method: "DELETE" }); } catch (_) {}
+    }
+    const created = await firecrawlRequest(env, "/interact", { method: "POST", body: JSON.stringify({ ttl: 1800, activityTtl: 900, streamWebView: true, blockAds: true }) });
+    if (!created.id) throw Object.assign(new Error("Browser provider did not return a session ID."), { status: 502 });
+    await stub.fetch("https://alex-browser/put", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sessionId: created.id, expiresAt: created.expiresAt || null }) });
+    return json({ ok: true, agent, sessionId: created.id, liveViewUrl: created.liveViewUrl || null, interactiveLiveViewUrl: created.interactiveLiveViewUrl || null, expiresAt: created.expiresAt || null }, 201);
+  }
+  const savedResponse = await stub.fetch("https://alex-browser/get");
+  const saved = await savedResponse.json().catch(() => ({}));
+  if (!saved.sessionId) return json({ error: "No active browser session for this agent. Start one first." }, 404);
+  if (path === "/browser/execute" && method === "POST") {
+    const code = String(body.code || "");
+    const language = body.language === "python" || body.language === "bash" ? body.language : "node";
+    if (!code.trim() || code.length > 12000) return json({ error: "Browser code must contain 1–12,000 characters." }, 400);
+    const result = await firecrawlRequest(env, "/interact/" + encodeURIComponent(saved.sessionId) + "/execute", { method: "POST", body: JSON.stringify({ code, language, timeout: 30000 }) });
+    return json({ ok: true, agent, result });
+  }
+  if (path === "/browser/session" && method === "DELETE") {
+    await firecrawlRequest(env, "/browser/" + encodeURIComponent(saved.sessionId), { method: "DELETE" });
+    await stub.fetch("https://alex-browser/delete", { method: "POST" });
+    return json({ ok: true, agent, closed: true });
+  }
+  if (path === "/browser/session" && method === "GET") return json({ ok: true, agent, active: true, expiresAt: saved.expiresAt || null });
+  return json({ error: "Unknown browser action." }, 404);
 }
 
 export class AlexJobStore {
@@ -185,6 +267,17 @@ export default {
     }
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: corsHeaders });
+    }
+
+    const browserPath = new URL(request.url).pathname;
+    if (browserPath === "/browser/session" || browserPath === "/browser/execute") {
+      if (request.method !== "GET" && request.method !== "POST" && request.method !== "DELETE") return json({ error: "Method not allowed." }, 405);
+      try {
+        const userId = await verifyFirebaseToken(request);
+        return await browserSessionRoute(request, env, userId, new URL(request.url));
+      } catch (error) {
+        return json({ error: String(error?.message || "Browser request failed.") }, error.status || 500);
+      }
     }
     const jobMatch = new URL(request.url).pathname.match(/^\/jobs\/([a-f0-9-]+)(?:\/(pause|resume|stop))?$/i);
     if (jobMatch) {
