@@ -1,4 +1,4 @@
-name: Alex Human Mode authenticated browser tests
+name: Alex Human Mode browser tests — production pipeline
 
 on:
   push:
