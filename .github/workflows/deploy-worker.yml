@@ -137,6 +137,46 @@ jobs:
           fi
           jq -e '.reply | type == "string" and length > 0' /tmp/alex-gemini-response.json >/dev/null
           echo "Gemini chat returned a non-empty AI reply successfully."
+      - name: Verify persistent AI cloud build job
+        if: steps.smoke-auth.outputs.enabled == 'true'
+        env:
+          WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
+          FIREBASE_TEST_ID_TOKEN: ${{ steps.smoke-auth.outputs.token }}
+        run: |
+          jq -n '{mode:"job_start",prompt:"Create a tiny HTML page with the heading Cloud job passed and one paragraph.",projectType:"Website",output:"HTML, CSS and JavaScript",skillLevel:"Beginner"}' > /tmp/alex-cloud-job-request.json
+          HTTP_CODE="$(curl -fsS -o /tmp/alex-cloud-job-start.json -w '%{http_code}' \
+            -H "Origin: https://jatothnithin162-eng.github.io" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer $FIREBASE_TEST_ID_TOKEN" \
+            --data-binary @/tmp/alex-cloud-job-request.json "$WORKER_URL")"
+          if [ "$HTTP_CODE" != "202" ]; then
+            echo "AI cloud job start returned HTTP $HTTP_CODE."
+            cat /tmp/alex-cloud-job-start.json
+            exit 1
+          fi
+          JOB_ID="$(jq -r '.jobId // empty' /tmp/alex-cloud-job-start.json)"
+          ACCESS_KEY="$(jq -r '.accessKey // empty' /tmp/alex-cloud-job-start.json)"
+          test -n "$JOB_ID" && test -n "$ACCESS_KEY"
+          echo "::add-mask::$ACCESS_KEY"
+          for attempt in $(seq 1 60); do
+            curl -fsS -H "Authorization: Bearer $ACCESS_KEY" "$WORKER_URL/jobs/$JOB_ID" > /tmp/alex-cloud-job-status.json
+            STATUS="$(jq -r '.status // "unknown"' /tmp/alex-cloud-job-status.json)"
+            STAGE="$(jq -r '.stage // "unknown"' /tmp/alex-cloud-job-status.json)"
+            echo "Cloud build status: $STATUS · $STAGE"
+            if [ "$STATUS" = "completed" ]; then
+              jq -e '.code | type == "string" and length > 100 and (test("(?i)<!doctype html|<html"))' /tmp/alex-cloud-job-status.json >/dev/null
+              echo "Persistent AI cloud job completed with valid HTML."
+              exit 0
+            fi
+            if [ "$STATUS" = "failed" ] || [ "$STATUS" = "paused" ]; then
+              jq -r '.error // .pauseReason // "No additional details."' /tmp/alex-cloud-job-status.json
+              exit 1
+            fi
+            sleep 3
+          done
+          echo "AI cloud build did not finish within 180 seconds. Last state:"
+          cat /tmp/alex-cloud-job-status.json
+          exit 1
       - name: Verify AI project generation and returned HTML
         if: steps.smoke-auth.outputs.enabled == 'true'
         env:
