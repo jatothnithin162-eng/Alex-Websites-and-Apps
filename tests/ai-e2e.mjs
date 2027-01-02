@@ -62,7 +62,9 @@ try {
   if (!download.suggestedFilename().endsWith('.json')) throw new Error('Project export did not produce JSON.');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('[data-view="projects"]').click();
-  await page.waitForFunction(() => (document.querySelector('#projectSyncStatus')?.textContent || '').startsWith('✓ Synced'), null, { timeout: 60000 });
+  await page.waitForFunction(() => { const status = document.querySelector('#projectSyncStatus')?.textContent || ''; return status.startsWith('✓ Synced') || status.startsWith('Cloud sync pending:') || status.startsWith('Cloud sync unavailable:'); }, null, { timeout: 90000 });
+  const cloudSyncStatus = await page.locator('#projectSyncStatus').textContent();
+  if (!cloudSyncStatus.startsWith('✓ Synced')) throw new Error('Authenticated cloud project sync failed: ' + cloudSyncStatus);
   await page.getByText('Open / Edit', { exact: true }).first().waitFor();
 
   await page.locator('[data-view="plugins"]').click();
