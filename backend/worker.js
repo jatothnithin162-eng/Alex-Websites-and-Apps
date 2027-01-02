@@ -1,4 +1,5 @@
 const ALLOWED_ORIGIN = "https://jatothnithin162-eng.github.io";
+const ALLOWED_ORIGINS = new Set([ALLOWED_ORIGIN, "https://localhost"]);
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
   "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
@@ -319,10 +320,9 @@ export class AlexJobStore {
   }
 }
 
-export default {
-  async fetch(request, env, ctx) {
+async function handleRequest(request, env, ctx) {
     const origin = request.headers.get("Origin") || "";
-    if (origin && origin !== ALLOWED_ORIGIN) {
+    if (origin && !ALLOWED_ORIGINS.has(origin)) {
       return json({ error: "Origin not allowed." }, 403);
     }
     if (request.method === "OPTIONS") {
@@ -678,5 +678,16 @@ export default {
       const status = error.status === 429 ? 429 : 502;
       return json({ error: error?.message || "Unexpected backend error." }, status);
     }
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const origin = request.headers.get("Origin") || "";
+    const response = await handleRequest(request, env, ctx);
+    if (!origin || !ALLOWED_ORIGINS.has(origin)) return response;
+    const headers = new Headers(response.headers);
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Vary", "Origin");
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
   }
 };
