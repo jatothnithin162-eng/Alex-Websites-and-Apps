@@ -102,9 +102,9 @@ jobs:
           echo "Unsigned AI requests are rejected."
       - name: Verify Android app CORS origin
         env:
-          WORKER_URL: https://alex-websites-and-apps.jatothinithin162.workers.dev
+          WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
         run: |
-          HTTP_CODE="$(curl -sS -o /tmp/alex-android-cors-response.txt -w '%{http_code}' -X OPTIONS \
+          HTTP_CODE="$(curl -sS -D /tmp/alex-android-cors-headers.txt -o /tmp/alex-android-cors-response.txt -w '%{http_code}' -X OPTIONS \
             -H "Origin: https://localhost" \
             -H "Access-Control-Request-Method: POST" \
             -H "Access-Control-Request-Headers: authorization,content-type" \
@@ -114,6 +114,7 @@ jobs:
             cat /tmp/alex-android-cors-response.txt
             exit 1
           fi
+          grep -qi '^access-control-allow-origin: https://localhost' /tmp/alex-android-cors-headers.txt
           echo "Android app origin is accepted by the AI backend."
 
       - name: Verify real Gemini chat response
