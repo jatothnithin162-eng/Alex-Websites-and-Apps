@@ -194,7 +194,7 @@ jobs:
             jq -r '.error // "No error details."' /tmp/alex-blueprint-response.json || cat /tmp/alex-blueprint-response.json
             exit 1
           fi
-          jq -e '.analyzed == true and .sourceUrl == "https://example.com" and (.blueprint | type == "string" and length > 500)' /tmp/alex-blueprint-response.json >/dev/null
+          jq -e '.analyzed == true and .sourceUrl == "https://example.com/" and (.blueprint | type == "string" and length > 500)' /tmp/alex-blueprint-response.json >/dev/null
           echo "Blueprinter analyzed a public URL and returned a detailed product blueprint."
       - name: Verify AI project generation and returned HTML
         if: steps.smoke-auth.outputs.enabled == 'true'
