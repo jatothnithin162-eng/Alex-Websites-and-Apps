@@ -4,15 +4,15 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#090b10",
-  "theme_color": "#090b10",
+  "background_color": "#080d16",
+  "theme_color": "#080d16",
   "description": "Create websites, apps and games with Alex.",
   "icons": [
     {
       "src": "./assets/alex-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
