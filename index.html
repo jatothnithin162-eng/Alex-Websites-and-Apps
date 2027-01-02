@@ -343,6 +343,40 @@
 .settings-photo-card h3,.settings-photo-card p,.settings-photo-card .btn{position:relative;z-index:1}
 @media(max-width:580px){.settings-photo-card{min-height:220px;padding:14px!important}.settings-photo-card .symbol{margin-bottom:22px}}
 
+
+/* Starter Library: full-card photographs matched to each template title. */
+.studio-card.template-photo-ai,
+.studio-card.template-photo-workspace,
+.studio-card.template-photo-blueprint{position:relative;isolation:isolate;overflow:hidden;min-height:285px;border-color:#56616d;background-color:#10151c}
+.studio-card.template-photo-ai:before,
+.studio-card.template-photo-workspace:before,
+.studio-card.template-photo-blueprint:before{content:"";position:absolute;inset:0;z-index:-2;background-position:center;background-size:cover;transform:scale(1.01)}
+.studio-card.template-photo-ai:after,
+.studio-card.template-photo-workspace:after,
+.studio-card.template-photo-blueprint:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(5,9,15,.90),rgba(5,9,15,.62) 62%,rgba(5,9,15,.28)),linear-gradient(0deg,rgba(5,9,15,.48),transparent 70%)}
+.studio-card.template-photo-ai:before{background-image:url('https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1400&q=90')}
+.studio-card.template-photo-workspace:before{background-image:url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1400&q=90')}
+.studio-card.template-photo-blueprint:before{background-image:url('https://images.unsplash.com/photo-1503387762-592deb58ef4e?auto=format&fit=crop&w=1400&q=90')}
+.studio-card.template-photo-ai .studio-card-content,
+.studio-card.template-photo-workspace .studio-card-content,
+.studio-card.template-photo-blueprint .studio-card-content{position:relative;z-index:1;min-height:285px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:22px}
+.studio-card.template-photo-ai .studio-kicker,
+.studio-card.template-photo-workspace .studio-kicker,
+.studio-card.template-photo-blueprint .studio-kicker{color:#d1d8e0}
+.studio-card.template-photo-ai h3,
+.studio-card.template-photo-workspace h3,
+.studio-card.template-photo-blueprint h3{color:#f3f5f7}
+.studio-card.template-photo-ai p,
+.studio-card.template-photo-workspace p,
+.studio-card.template-photo-blueprint p{color:#d4d9df;min-height:55px}
+.studio-card.template-photo-ai .btn,
+.studio-card.template-photo-workspace .btn,
+.studio-card.template-photo-blueprint .btn{background:rgba(18,24,32,.78);border:1px solid #b4bec9;color:#f5f7f9}
+@media(max-width:580px){
+ .studio-card.template-photo-ai,.studio-card.template-photo-workspace,.studio-card.template-photo-blueprint{min-height:230px}
+ .studio-card.template-photo-ai .studio-card-content,.studio-card.template-photo-workspace .studio-card-content,.studio-card.template-photo-blueprint .studio-card-content{min-height:230px;padding:17px}
+}
+
 </style>
 </head>
 <body>
@@ -392,9 +426,9 @@
 <section class="view" id="view-templates">
 <div class="eyebrow">STARTER LIBRARY</div><h1 class="heading">Templates</h1><p class="sub">Choose a starting workflow for your next project.</p>
 <div class="studio-grid">
-<article class="studio-card"><div class="studio-card-content"><span class="studio-kicker">01 / AI-ASSISTED</span><h3>Website or App</h3><p>Start with an idea and build a web project using AI Mode.</p><button class="btn primary small" type="button" data-open="ai">Use AI Mode ↗</button></div></article>
-<article class="studio-card"><div class="studio-card-content"><span class="studio-kicker">02 / HANDS-ON</span><h3>Project Workspace</h3><p>Plan tasks, organize the work and manage your build in Human Mode.</p><button class="btn small" type="button" data-open="human">Use Human Mode ↗</button></div></article>
-<article class="studio-card"><div class="studio-card-content"><span class="studio-kicker">03 / PRODUCT PLAN</span><h3>Product Blueprint</h3><p>Map screens, features, architecture and milestones before building.</p><button class="btn small" type="button" data-open="blueprint">Open Blueprinter ↗</button></div></article>
+<article class="studio-card template-photo-ai"><div class="studio-card-content"><span class="studio-kicker">01 / AI-ASSISTED</span><h3>Website or App</h3><p>Start with an idea and build a web project using AI Mode.</p><button class="btn primary small" type="button" data-open="ai">Use AI Mode ↗</button></div></article>
+<article class="studio-card template-photo-workspace"><div class="studio-card-content"><span class="studio-kicker">02 / HANDS-ON</span><h3>Project Workspace</h3><p>Plan tasks, organize the work and manage your build in Human Mode.</p><button class="btn small" type="button" data-open="human">Use Human Mode ↗</button></div></article>
+<article class="studio-card template-photo-blueprint"><div class="studio-card-content"><span class="studio-kicker">03 / PRODUCT PLAN</span><h3>Product Blueprint</h3><p>Map screens, features, architecture and milestones before building.</p><button class="btn small" type="button" data-open="blueprint">Open Blueprinter ↗</button></div></article>
 </div></section>
 <section class="view" id="view-profile">
 <div class="eyebrow">ACCOUNT</div><h1 class="heading">Profile</h1><p class="sub">Your Alex workspace account and sign-in details.</p>
