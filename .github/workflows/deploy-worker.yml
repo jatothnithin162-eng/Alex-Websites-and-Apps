@@ -151,7 +151,24 @@ jobs:
           test "$HTTP_CODE" = "200" || (echo "Cloud project save failed (HTTP $HTTP_CODE)." && cat /tmp/alex-projects-put.json && exit 1)
           curl -fsS -H "Origin: https://jatothnithin162-eng.github.io" -H "Authorization: Bearer $FIREBASE_TEST_ID_TOKEN" "$WORKER_URL/projects" > /tmp/alex-projects-get.json
           jq -e '.projects | length == 1 and .[0].id == "alex-ci-cloud-sync" and .[0].files["index.html"] == "<h1>Cloud sync test</h1>"' /tmp/alex-projects-get.json >/dev/null
-          echo "Authenticated cloud project save, readback and unsigned-access rejection passed."
+          FIREBASE_API_KEY="$(python3 - <<'PY'
+          import re
+          source = open("login.html", encoding="utf-8").read()
+          match = re.search(r'apiKey:\\s*"([^"]+)"', source)
+          if not match: raise SystemExit("Firebase API key not found.")
+          print(match.group(1))
+          PY
+          )"
+          ISOLATION_EMAIL="alex-ci-isolation-${GITHUB_RUN_ID}@example.com"
+          ISOLATION_PASSWORD="$(openssl rand -base64 30 | tr -d '\\n')aA1!"
+          jq -n --arg email "$ISOLATION_EMAIL" --arg password "$ISOLATION_PASSWORD" '{email:$email,password:$password,returnSecureToken:true}' > /tmp/alex-isolation-signup.json
+          curl -fsS -H "Content-Type: application/json" --data-binary @/tmp/alex-isolation-signup.json "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$FIREBASE_API_KEY" > /tmp/alex-isolation-auth.json
+          ISOLATION_TOKEN="$(jq -r '.idToken // empty' /tmp/alex-isolation-auth.json)"
+          test -n "$ISOLATION_TOKEN" || (echo "Could not create isolation-test identity." && exit 1)
+          curl -fsS -H "Origin: https://jatothnithin162-eng.github.io" -H "Authorization: Bearer $ISOLATION_TOKEN" "$WORKER_URL/projects" > /tmp/alex-isolation-projects.json
+          jq -e '.projects | length == 0' /tmp/alex-isolation-projects.json >/dev/null || (echo "Cloud project data leaked across Firebase users." && exit 1)
+          curl -fsS -H "Content-Type: application/json" --data-binary "$(jq -n --arg idToken "$ISOLATION_TOKEN" '{idToken:$idToken}')" "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=$FIREBASE_API_KEY" >/dev/null
+          echo "Authenticated cloud project save, readback, unsigned-access rejection and cross-user isolation passed."
 
       - name: Verify persistent AI cloud build job
         if: steps.smoke-auth.outputs.enabled == 'true'
