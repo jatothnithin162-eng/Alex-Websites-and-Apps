@@ -59,7 +59,16 @@ try {
     const text = document.querySelector('#aiMessage')?.textContent || '';
     return text.startsWith('Multi-file changes applied.') || text.startsWith('Could not apply changes:');
   }, null, { timeout: 180000 });
-  const editStatus = await page.locator('#aiMessage').textContent();
+  let editStatus = await page.locator('#aiMessage').textContent();
+  if (editStatus.includes('high demand') || editStatus.includes('temporarily unavailable') || editStatus.includes('503')) {
+    await page.waitForTimeout(5000);
+    await page.locator('#applyAiChanges').click();
+    await page.waitForFunction(() => {
+      const text = document.querySelector('#aiMessage')?.textContent || '';
+      return text.startsWith('Multi-file changes applied.') || text.startsWith('Could not apply changes:');
+    }, null, { timeout: 180000 });
+    editStatus = await page.locator('#aiMessage').textContent();
+  }
   if (!editStatus.startsWith('Multi-file changes applied.')) throw new Error(editStatus);
 
   await page.locator('#saveAiProject').click();
