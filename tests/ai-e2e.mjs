@@ -62,6 +62,7 @@ try {
   if (!download.suggestedFilename().endsWith('.json')) throw new Error('Project export did not produce JSON.');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('[data-view="projects"]').click();
+  await page.waitForFunction(() => (document.querySelector('#projectSyncStatus')?.textContent || '').startsWith('✓ Synced'), null, { timeout: 60000 });
   await page.getByText('Open / Edit', { exact: true }).first().waitFor();
 
   await page.locator('[data-view="plugins"]').click();
@@ -108,7 +109,7 @@ try {
   if (voicePrefs.language !== 'te-IN' || voicePrefs.gender !== 'male') throw new Error('Screen Sharing voice preferences did not persist.');
 
   if (failures.length) throw new Error(failures.join('\\n'));
-  console.log('PASS: sign-in, AI generation, live preview, AI chat, AI edit, save, export, reload persistence, plugin search, backend connection, Blueprinter URL analysis, screenshot analysis and voice preferences.');
+  console.log('PASS: sign-in, AI generation, live preview, AI chat, AI edit, save, export, reload persistence, authenticated cloud project sync, plugin search, backend connection, Blueprinter URL analysis, screenshot analysis and voice preferences.');
 } finally {
   await browser.close();
 }
