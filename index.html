@@ -271,7 +271,7 @@
 <section class="view" id="view-projects">
 <div class="eyebrow">Your work library</div><h1 class="heading">My Projects</h1><p class="sub">All projects you save from AI Mode, Human Mode, Blueprinter and other build tools are collected here.</p>
 <div class="statrow"><div class="stat"><strong id="projectTotal">0</strong><span>Total projects</span></div><div class="stat"><strong id="projectWeb">0</strong><span>Websites & web apps</span></div><div class="stat"><strong id="projectGames">0</strong><span>Games</span></div></div>
-<div class="panel"><div class="row between"><h3>Saved projects</h3><div class="row"><select id="projectFilter" style="width:auto;min-width:130px"><option value="All">All projects</option><option value="AI Mode">AI Mode</option><option value="Human Mode">Human Mode</option><option value="Blueprinter">Blueprinter</option><option value="Game">Games</option></select><button class="btn small" id="refreshProjects">Refresh</button></div></div><div class="projectlist" id="projectList"><div class="empty">No projects saved yet. Start in AI Mode, Human Mode or Blueprinter.</div></div></div><div class="notice">Project count is based on projects saved in this browser. Live publishing, cloud sync across devices and team accounts are not connected yet; those require a secure project database and deployment service.</div></section>
+<div class="panel"><div class="row between"><h3>Saved projects</h3><div class="row"><select id="projectFilter" style="width:auto;min-width:130px"><option value="All">All projects</option><option value="AI Mode">AI Mode</option><option value="Human Mode">Human Mode</option><option value="Blueprinter">Blueprinter</option><option value="Game">Games</option></select><button class="btn small" id="refreshProjects">Refresh</button></div></div><div class="projectlist" id="projectList"><div class="empty">No projects saved yet. Start in AI Mode, Human Mode or Blueprinter.</div></div></div><div class="notice" id="projectSyncStatus" role="status" aria-live="polite">Cloud sync is connecting after sign-in. Projects remain saved locally as a backup.</div><div class="toolrow"><button class="btn small" id="syncProjectsNow" type="button">Sync projects now</button></div></section>
 <div class="footer">© 2026 Alex Websites and Apps · Built by Nithin</div>
 </div></main></div>
 <script>
@@ -291,7 +291,42 @@ async function alexBackendFetch(url,options={}) {
   throw error;
  }finally{clearTimeout(timeout)}
 }
-function saveProjects(){let saved=false;try{localStorage.setItem(KEY,JSON.stringify(projects));saved=true}catch(error){if($('aiMessage'))notify('aiMessage','Project could not be saved on this device: browser storage is unavailable or full. Export the project to keep a backup.')}if($('projectCount'))$('projectCount').textContent=projects.length;renderProjects();return saved}
+let cloudProjectsReady=false,cloudSyncTimer=null,cloudSyncBusy=false;
+function projectSyncMessage(message){const el=$('projectSyncStatus');if(el)el.textContent=message}
+async function syncProjectsToCloud(){
+ if(!cloudProjectsReady||cloudSyncBusy)return;
+ cloudSyncBusy=true;
+ try{
+  const response=await alexBackendFetch(getAlexBackendUrl()+'/projects',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({projects})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Cloud project save failed.');
+  projectSyncMessage('✓ Synced '+data.count+' project(s) to your signed-in account. Changes will appear on your other signed-in devices.');
+ }catch(error){projectSyncMessage('Cloud sync pending: '+error.message+' Your local copy is still saved.');}
+ finally{cloudSyncBusy=false}
+}
+function queueProjectCloudSync(){if(!cloudProjectsReady)return;if(cloudSyncTimer)clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(syncProjectsToCloud,900)}
+async function loadCloudProjects(){
+ cloudProjectsReady=false;projectSyncMessage('Loading your secure cloud project library…');
+ try{
+  const response=await alexBackendFetch(getAlexBackendUrl()+'/projects',{method:'GET'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Could not load cloud projects.');
+  const merged=new Map();
+  for(const p of [...(Array.isArray(data.projects)?data.projects:[]),...projects]){
+   if(!p||typeof p!=='object'||typeof p.id!=='string')continue;
+   const existing=merged.get(p.id);
+   const currentTime=existing?Date.parse(existing.updated||'')||0:0;
+   const nextTime=Date.parse(p.updated||'')||0;
+   if(!existing||nextTime>=currentTime)merged.set(p.id,p);
+  }
+  projects=Array.from(merged.values()).sort((a,b)=>(Date.parse(b.updated||'')||0)-(Date.parse(a.updated||'')||0));
+  try{localStorage.setItem(KEY,JSON.stringify(projects))}catch(_){}
+  cloudProjectsReady=true;renderProjects();
+  projectSyncMessage('✓ Loaded '+projects.length+' project(s) for this account. Cloud sync is active; local backup is retained.');
+  await syncProjectsToCloud();
+ }catch(error){cloudProjectsReady=false;projectSyncMessage('Cloud sync unavailable: '+error.message+' Local projects remain available on this device.');}
+}
+function saveProjects(){let saved=false;try{localStorage.setItem(KEY,JSON.stringify(projects));saved=true}catch(error){if($('aiMessage'))notify('aiMessage','Project could not be saved on this device: browser storage is unavailable or full. Export the project to keep a backup.')}if($('projectCount'))$('projectCount').textContent=projects.length;renderProjects();queueProjectCloudSync();return saved}
 function notify(id,msg){$(id).textContent=msg}
 function showView(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===name));$('crumbName').textContent=({home:'Dashboard',ai:'AI Mode',human:'Human Mode',share:'Screen Sharing',blueprint:'Blueprinter',plugins:'Plugin Option',projects:'My Projects'})[name]||name;window.scrollTo({top:0,behavior:'smooth'})}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.open)));
@@ -873,6 +908,8 @@ $('clearProvider').onclick=()=>{localStorage.removeItem('alex_ai_backend_url');$
 $('testBackend').onclick=async()=>{const url=$('backendUrl').value.trim().replace(/\/$/,'');if(!url){showPluginMessage('Enter the Worker URL first.');return}const b=$('testBackend');b.disabled=true;b.textContent='Testing…';try{const r=await fetch(url,{method:'GET'});let data={};try{data=await r.json()}catch{}if(!r.ok)throw new Error(data.error||'HTTP '+r.status);showPluginMessage('Worker responded successfully'+(data.status?': '+data.status:'')+(data.workflow?' · '+data.workflow.join(' → '):'')+'.');$('cloudPluginStatus').textContent='Connection test passed';$('pluginDetailStatus').textContent='Connection test passed'}catch(e){showPluginMessage('Connection test failed: '+e.message+'. Check the Worker URL, deployment and browser network access.');$('cloudPluginStatus').textContent='Connection test failed'}finally{b.disabled=false;b.textContent='Test connection'}};
 const savedBackend=getAlexBackendUrl();$('backendUrl').value=savedBackend;$('pluginOpenProvider').disabled=true;$('cloudPluginStatus').textContent=savedBackend?'Worker URL saved locally · test required':'Worker URL not configured';$('pluginDetailStatus').textContent=savedBackend?'Worker URL saved · test required':'No Worker URL configured';
 $('refreshProjects').onclick=renderProjects;$('projectFilter').onchange=renderProjects;
+$('syncProjectsNow').onclick=()=>{if(!cloudProjectsReady){projectSyncMessage('Sign in and wait for cloud sync to initialize.');return}syncProjectsToCloud()};
+window.alexLoadCloudProjects=loadCloudProjects;
 
 
 /* Human Mode production source pipeline: validate and create a portable ZIP bundle. */
@@ -1148,6 +1185,7 @@ onAuthStateChanged(auth,user=>{
   document.getElementById("sessionTag").textContent="Signed in";
   document.getElementById("avatar").textContent=(user.displayName||user.email||"A").trim().charAt(0).toUpperCase();
   accountButton.textContent="Sign out";
+  if(window.alexLoadCloudProjects)window.alexLoadCloudProjects();
   accountButton.onclick=async()=>{accountButton.disabled=true;try{await signOut(auth);document.getElementById("sideUser").textContent="Guest workspace";document.getElementById("sessionTag").textContent="Guest mode";document.getElementById("avatar").textContent="A";accountButton.textContent="Sign in";accountButton.disabled=false;accountButton.onclick=()=>location.href="./login.html";}catch(e){accountButton.disabled=false;alert("Could not sign out. Please try again.")}};
  }else{
   document.getElementById("sideUser").textContent="Guest workspace";
