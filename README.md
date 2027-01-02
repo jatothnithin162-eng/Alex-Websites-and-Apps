@@ -50,3 +50,12 @@ The Android debug APK is produced and checked by the GitHub Actions workflow `.g
 ## Development and deployment
 
 The site is deployed to GitHub Pages from the `main` branch using GitHub Actions. Cloud APIs and private integrations run through the Cloudflare Worker backend. Authentication uses Firebase. Do not commit secrets or user credentials.
+
+## Supported devices and platform delivery
+
+- **Desktop and PC:** Use the responsive web workspace in a modern browser on Windows, macOS or Linux. No desktop installer is required for the web version.
+- **Android:** The Android wrapper has a CI debug-APK build. A signed release and physical-device validation are separate release steps.
+- **iPhone and iPad:** The repository now includes a Capacitor iOS build workflow. It produces an **unsigned iOS app artifact for build validation**. It is not directly installable on an iPhone and is not an App Store release until Apple signing, provisioning, required device testing and App Store submission are completed.
+- **One account:** The web workspace and supported app builds use the same Firebase sign-in and authenticated cloud project service, subject to platform integration and testing.
+
+The iOS workflow currently packages the web workspace. Android-specific native screen sharing is not automatically available on iOS; an iOS-native screen sharing implementation and testing are still required. Desktop screen sharing and other native-only capabilities must be assessed separately rather than assumed to work identically on every platform.
