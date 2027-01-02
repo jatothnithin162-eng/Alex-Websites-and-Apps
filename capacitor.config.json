@@ -1,7 +1,7 @@
 {
   "appId": "com.alexwebsites.apps",
   "appName": "Alex Websites and Apps",
-  "webDir": ".",
+  "webDir": "www",
   "server": {
     "androidScheme": "https"
   },
