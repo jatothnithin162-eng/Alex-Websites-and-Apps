@@ -163,6 +163,25 @@
 .dash-share .dash-art{background-image:linear-gradient(100deg,rgba(8,14,23,.78),rgba(13,22,34,.48)),url('https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=88');background-position:center;background-size:cover}
 .dash-connect .dash-art{background-image:linear-gradient(100deg,rgba(8,14,23,.78),rgba(13,22,34,.48)),url('https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1000&q=88');background-position:center;background-size:cover}
 
+/* One consistent premium card layout for all five home features. */
+.dash-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+.dash-card,.dash-card:nth-child(-n+2){grid-column:span 1;min-height:0;height:100%}
+.dash-art,.dash-card:nth-child(-n+2) .dash-art{height:100%;min-height:0;padding:24px 22px 19px 92px;justify-content:flex-start}
+.dash-icon{left:17px;top:19px;width:54px;height:54px}
+.dash-art h2{font-size:25px;margin:7px 0 8px}
+.dash-art p{font-size:11px;line-height:1.65;margin:0 0 12px;min-height:0}
+.dash-art .btn{margin-top:2px}
+.dash-card-image{height:145px;margin-top:15px;border-radius:11px}
+.dash-art>small{display:none}
+@media(max-width:700px){
+ .dash-feature-grid{grid-template-columns:1fr;gap:14px}
+ .dash-card,.dash-card:nth-child(-n+2){grid-column:1;min-height:0}
+ .dash-art,.dash-card:nth-child(-n+2) .dash-art{min-height:0;padding:20px 17px 16px 82px}
+ .dash-icon{left:14px;top:17px;width:53px;height:53px}
+ .dash-art h2{font-size:24px}
+ .dash-art p{font-size:11px;line-height:1.6}
+ .dash-card-image{height:132px;margin-top:12px}
+}
 /* Individual image panel directly beneath each feature action button. */
 .dash-card-image{position:relative;z-index:1;display:block;width:100%;height:112px;object-fit:cover;border:1px solid rgba(166,192,224,.22);border-radius:11px;margin-top:15px;box-shadow:0 8px 22px rgba(0,0,0,.22)}
 
