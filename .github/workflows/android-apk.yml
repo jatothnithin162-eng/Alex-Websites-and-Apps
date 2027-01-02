@@ -30,6 +30,11 @@ jobs:
           node-version: "22"
       - name: Install Capacitor
         run: npm install
+      - name: Prepare mobile web assets
+        run: |
+          mkdir -p www
+          cp index.html login.html manifest.webmanifest sw.js icon.svg www/
+          cp -R assets www/assets
       - name: Generate Android project
         run: npx cap add android
       - name: Sync Alex web workspace
