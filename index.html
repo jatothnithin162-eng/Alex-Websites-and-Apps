@@ -347,7 +347,7 @@ let aiCloudJob=null;
 try{aiCloudJob=JSON.parse(localStorage.getItem(AI_CLOUD_JOB_KEY)||'null')}catch(_){localStorage.removeItem(AI_CLOUD_JOB_KEY)}
 let aiCloudPollTimer=null;
 function saveAiCloudJob(){if(aiCloudJob)localStorage.setItem(AI_CLOUD_JOB_KEY,JSON.stringify(aiCloudJob));else localStorage.removeItem(AI_CLOUD_JOB_KEY)}
-async function aiCloudRequest(){if(!aiCloudJob)throw new Error('No saved AI build job.');const response=await fetch(aiCloudJob.backendUrl.replace(/\\/$/,'')+'/jobs/'+encodeURIComponent(aiCloudJob.jobId),{headers:{'Authorization':'Bearer '+aiCloudJob.accessKey}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not read AI build status.');return data}
+async function aiCloudRequest(){if(!aiCloudJob)throw new Error('No saved AI build job.');const base=aiCloudJob.backendUrl.endsWith('/')?aiCloudJob.backendUrl.slice(0,-1):aiCloudJob.backendUrl;const response=await fetch(base+'/jobs/'+encodeURIComponent(aiCloudJob.jobId),{headers:{'Authorization':'Bearer '+aiCloudJob.accessKey}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not read AI build status.');return data}
 async function pollAiCloudJob(){
  if(aiCloudPollTimer)clearTimeout(aiCloudPollTimer);
  if(!aiCloudJob)return;
