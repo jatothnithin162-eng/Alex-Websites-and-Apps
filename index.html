@@ -279,6 +279,21 @@
  .mobile-dock .dock-icon{width:29px;height:29px}
  .mobile-dock svg{width:21px;height:21px}
 }
+
+/* Classic photographic headers for the three Settings destinations. */
+.settings-card-grid{gap:15px}
+.settings-photo-card{position:relative;overflow:hidden;padding:0 18px 18px;border-color:#424a53;background:linear-gradient(155deg,#191d22,#101317);border-radius:14px}
+.settings-photo-card:before{content:"";display:block;height:112px;margin:0 -18px 15px;background-position:center;background-size:cover;border-bottom:1px solid #89939d55;filter:saturate(.55)}
+.settings-workspace:before{background-image:linear-gradient(90deg,#080c12aa,#080c1255),url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1000&q=85')}
+.settings-account:before{background-image:linear-gradient(90deg,#080c12aa,#080c1255),url('https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1000&q=85')}
+.settings-backend:before{background-image:linear-gradient(90deg,#080c12aa,#080c1255),url('https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1000&q=85')}
+.settings-photo-card .symbol{position:absolute;top:82px;left:18px;width:48px;height:48px;display:grid;place-items:center;border:1px solid #c4cbd477;border-radius:12px;background:linear-gradient(145deg,#4b535d,#15191e);color:#edf0f2;box-shadow:0 5px 16px #0008}
+.settings-photo-card .symbol svg{width:24px;height:24px}
+.settings-photo-card h3{color:#eef0f2;margin:9px 0 7px;font-size:17px}
+.settings-photo-card p{color:#b7bec6;line-height:1.55;min-height:38px}
+.settings-photo-card .btn{margin-top:14px;background:#252b32;border-color:#68717b;color:#f0f2f4}
+@media(max-width:580px){.settings-card-grid{gap:10px}.settings-photo-card:before{height:92px}.settings-photo-card .symbol{top:65px;width:43px;height:43px}.settings-photo-card{padding-bottom:15px}.settings-photo-card p{min-height:0}}
+
 </style>
 </head>
 <body>
@@ -338,10 +353,10 @@
 </section>
 <section class="view" id="view-settings">
 <div class="eyebrow">PREFERENCES</div><h1 class="heading">Settings</h1><p class="sub">Workspace preferences and connection settings.</p>
-<div class="grid" style="max-width:900px">
-<article class="card"><div class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.1h-2.6v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.3v-2.6h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.1h2.6v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1V14h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></div><h3>Workspace</h3><p>Manage the Alex workspace and local preferences.</p><button class="btn small" id="settingsWorkspace">Workspace overview</button></article>
-<article class="card"><div class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div><h3>Account & Profile</h3><p>Sign in or create an account to manage your profile.</p><button class="btn small" id="settingsAccount">Open profile</button></article>
-<article class="card"><div class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5m6-5v5M7 8h10v4a5 5 0 0 1-5 5v4m-4-9H4v-4h3m10 4h3v-4h-3"/></svg></div><h3>AI Backend</h3><p>Configure and test the secure Alex AI backend connection.</p><button class="btn small" id="settingsBackend">Backend connection</button></article>
+<div class="grid settings-card-grid" style="max-width:900px">
+<article class="card settings-photo-card settings-workspace"><div class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.1h-2.6v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H6.3v-2.6h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5v-.1h2.6v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1V14h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></div><h3>Workspace</h3><p>Manage the Alex workspace and local preferences.</p><button class="btn small" id="settingsWorkspace">Workspace overview</button></article>
+<article class="card settings-photo-card settings-account"><div class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div><h3>Account & Profile</h3><p>Sign in or create an account to manage your profile.</p><button class="btn small" id="settingsAccount">Open profile</button></article>
+<article class="card settings-photo-card settings-backend"><div class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5m6-5v5M7 8h10v4a5 5 0 0 1-5 5v4m-4-9H4v-4h3m10 4h3v-4h-3"/></svg></div><h3>AI Backend</h3><p>Configure and test the secure Alex AI backend connection.</p><button class="btn small" id="settingsBackend">Backend connection</button></article>
 </div>
 </section>
 <section class="view" id="view-ai">
