@@ -184,15 +184,15 @@
 }
 /* Match the Blueprinter / AI Mode layered-photo treatment on all five cards:
    one full-card background photo plus a smaller inset photo near the bottom. */
-.dash-card{position:relative;min-height:320px}
+.dash-card{position:relative;min-height:270px}
 .dash-art,.dash-card:nth-child(-n+2) .dash-art{
- position:relative;isolation:isolate;display:flex;min-height:320px;height:100%;
- padding:24px 22px 145px 96px;justify-content:flex-start;overflow:hidden
+ position:relative;isolation:isolate;display:flex;min-height:270px;height:100%;
+ padding:19px 18px 105px 78px;justify-content:flex-start;overflow:hidden
 }
 .dash-art:after{z-index:-1;opacity:.2}
 .dash-card-image{
  position:absolute;z-index:2;right:18px;bottom:17px;display:block;
- width:70%;height:108px;object-fit:cover;
+ width:66%;height:78px;object-fit:cover;
  border:1px solid rgba(190,210,237,.38);border-radius:15px;
  margin:0;box-shadow:0 10px 30px rgba(0,0,0,.42)
 }
@@ -203,14 +203,17 @@
 .dash-connect .dash-art{background-image:linear-gradient(100deg,rgba(8,14,23,.72),rgba(13,22,34,.38)),url('https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=88');background-position:center;background-size:cover}
 .dash-projects .dash-art{background-image:linear-gradient(100deg,rgba(8,14,23,.72),rgba(13,22,34,.38)),url('https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=88');background-position:center;background-size:cover}
 @media(max-width:700px){
- .dash-card,.dash-card:nth-child(-n+2){min-height:0}
+ .dash-feature-grid{grid-template-columns:1fr;gap:8px}
+ .dash-card,.dash-card:nth-child(-n+2){min-height:0;height:150px}
  .dash-art,.dash-card:nth-child(-n+2) .dash-art{
-  min-height:390px;height:390px;padding:21px 17px 158px 82px
+  min-height:150px;height:150px;padding:10px 12px 10px 58px
  }
- .dash-icon{left:14px;top:17px;width:53px;height:53px}
- .dash-art h2{font-size:24px}
- .dash-art p{font-size:11px;line-height:1.6}
- .dash-card-image{right:15px;bottom:15px;width:74%;height:126px;border-radius:14px}
+ .dash-icon{left:10px;top:11px;width:36px;height:36px;border-radius:9px;font-size:18px}
+ .dash-kicker{font-size:7px;letter-spacing:.35px}
+ .dash-art h2{font-size:17px;letter-spacing:-.3px;margin:3px 0 4px}
+ .dash-art p{font-size:9px;line-height:1.3;margin:0 0 5px}
+ .dash-art .btn{font-size:8px;padding:4px 7px;margin-top:0}
+ .dash-card-image{right:9px;bottom:8px;width:62%;height:48px;border-radius:8px}
 }
 /* Human Mode, Plugin and My Projects use the same layered-photo treatment
    as Blueprinter and AI Mode: visible full-card photo + separate inset photo. */
