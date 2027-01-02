@@ -196,17 +196,6 @@ jobs:
           fi
           jq -e '.analyzed == true and .sourceUrl == "https://example.com" and (.blueprint | type == "string" and length > 500)' /tmp/alex-blueprint-response.json >/dev/null
           echo "Blueprinter analyzed a public URL and returned a detailed product blueprint."
-              exit 0
-            fi
-            if [ "$STATUS" = "failed" ] || [ "$STATUS" = "paused" ]; then
-              jq -r '.error // .pauseReason // "No additional details."' /tmp/alex-cloud-job-status.json
-              exit 1
-            fi
-            sleep 3
-          done
-          echo "AI cloud build did not finish within 180 seconds. Last state:"
-          cat /tmp/alex-cloud-job-status.json
-          exit 1
       - name: Verify AI project generation and returned HTML
         if: steps.smoke-auth.outputs.enabled == 'true'
         env:
