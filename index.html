@@ -182,11 +182,36 @@
  .dash-art p{font-size:11px;line-height:1.6}
  .dash-card-image{height:132px;margin-top:12px}
 }
-/* Individual image panel directly beneath each feature action button. */
-.dash-card-image{position:relative;z-index:1;display:block;width:100%;height:112px;object-fit:cover;border:1px solid rgba(166,192,224,.22);border-radius:11px;margin-top:15px;box-shadow:0 8px 22px rgba(0,0,0,.22)}
-
-@media(max-width:580px){.dash-card-image{height:105px;margin-top:11px}}
-
+/* Match the Blueprinter / AI Mode layered-photo treatment on all five cards:
+   one full-card background photo plus a smaller inset photo near the bottom. */
+.dash-card{position:relative;min-height:410px}
+.dash-art,.dash-card:nth-child(-n+2) .dash-art{
+ position:relative;isolation:isolate;display:flex;min-height:410px;height:100%;
+ padding:27px 25px 174px 108px;justify-content:flex-start;overflow:hidden
+}
+.dash-art:after{z-index:-1;opacity:.2}
+.dash-card-image{
+ position:absolute;z-index:2;right:18px;bottom:17px;display:block;
+ width:72%;height:137px;object-fit:cover;
+ border:1px solid rgba(190,210,237,.38);border-radius:15px;
+ margin:0;box-shadow:0 10px 30px rgba(0,0,0,.42)
+}
+.dash-art>small{display:none}
+.dash-blueprinter .dash-art{background-image:linear-gradient(100deg,rgba(8,14,23,.72),rgba(13,22,34,.38)),url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=1200&q=88');background-position:center;background-size:cover}
+.dash-ai .dash-art{background-image:linear-gradient(100deg,rgba(8,14,23,.76),rgba(13,22,34,.40)),url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1200&q=88');background-position:center;background-size:cover}
+.dash-human .dash-art{background-image:linear-gradient(100deg,rgba(8,14,23,.72),rgba(13,22,34,.38)),url('https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1200&q=88');background-position:center;background-size:cover}
+.dash-connect .dash-art{background-image:linear-gradient(100deg,rgba(8,14,23,.72),rgba(13,22,34,.38)),url('https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=1200&q=88');background-position:center;background-size:cover}
+.dash-projects .dash-art{background-image:linear-gradient(100deg,rgba(8,14,23,.72),rgba(13,22,34,.38)),url('https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=88');background-position:center;background-size:cover}
+@media(max-width:700px){
+ .dash-card,.dash-card:nth-child(-n+2){min-height:0}
+ .dash-art,.dash-card:nth-child(-n+2) .dash-art{
+  min-height:390px;height:390px;padding:21px 17px 158px 82px
+ }
+ .dash-icon{left:14px;top:17px;width:53px;height:53px}
+ .dash-art h2{font-size:24px}
+ .dash-art p{font-size:11px;line-height:1.6}
+ .dash-card-image{right:15px;bottom:15px;width:74%;height:126px;border-radius:14px}
+}
 </style>
 </head>
 <body>
