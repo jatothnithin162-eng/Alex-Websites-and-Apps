@@ -118,6 +118,8 @@ try {
   if (!screenStatus.includes('Alex replied')) throw new Error('Screen screenshot analysis failed: ' + screenStatus);
   await page.locator('#voiceLanguage').selectOption('te-IN');
   await page.locator('#voiceGender').selectOption('male');
+  await page.locator('#testVoice').click();
+  await page.waitForFunction(() => (document.querySelector('#voiceStatus')?.textContent || '').includes('No installed speech voice was found for te-IN'));
   await page.locator('#saveVoicePrefs').click();
   const voicePrefs = await page.evaluate(() => JSON.parse(localStorage.getItem('alex_screen_share_voice_v1') || '{}'));
   if (voicePrefs.language !== 'te-IN' || voicePrefs.gender !== 'male') throw new Error('Screen Sharing voice preferences did not persist.');
