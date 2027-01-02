@@ -282,7 +282,14 @@ async function alexBackendFetch(url,options={}) {
  if(!token){window.location.href="./login.html";throw new Error("Sign in is required. Opening the secure sign-in page.");}
  const headers=new Headers(options.headers||{});
  headers.set("Authorization","Bearer "+token);
- return fetch(url,{...options,headers});
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),45000);
+ try{
+  return await fetch(url,{...options,headers,signal:controller.signal});
+ }catch(error){
+  if(error&&error.name==="AbortError")throw new Error("The Alex backend did not respond within 45 seconds. Check the Worker deployment and network connection, then retry.");
+  throw error;
+ }finally{clearTimeout(timeout)}
 }
 function saveProjects(){let saved=false;try{localStorage.setItem(KEY,JSON.stringify(projects));saved=true}catch(error){if($('aiMessage'))notify('aiMessage','Project could not be saved on this device: browser storage is unavailable or full. Export the project to keep a backup.')}if($('projectCount'))$('projectCount').textContent=projects.length;renderProjects();return saved}
 function notify(id,msg){$(id).textContent=msg}
