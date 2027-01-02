@@ -58,7 +58,17 @@ try {
     throw new Error('AI generation did not reach a terminal state. Last UI status: ' + lastStatus + '. Generate button: ' + buttonText + '. ' + error.message);
   }
   let buildStatus = await page.locator('#aiMessage').textContent();
-  for (let retry = 0; retry < 3 && /high demand|temporarily unavailable|503|rate limit/i.test(buildStatus); retry++) {
+  for (let retry = 0; retry < 3 && /high demand|temporarily unavailable|503|rate limit|already running/i.test(buildStatus); retry++) {
+    if (/already running/i.test(buildStatus)) {
+      // A previous cloud job may still be active. Poll it instead of starting a
+      // second job for the same user, which the Worker correctly rejects.
+      await page.waitForFunction(() => {
+        const status = document.querySelector('#aiMessage')?.textContent || '';
+        return status.includes('AI build complete') || status.includes('AI build failed:') || status.includes('Generation failed:') || status.includes('Could not refresh AI build status:') || /high demand|temporarily unavailable|503|rate limit/i.test(status);
+      }, null, { timeout: 180000 });
+      buildStatus = await page.locator('#aiMessage').textContent();
+      if (!/high demand|temporarily unavailable|503|rate limit/i.test(buildStatus)) continue;
+    }
     await page.waitForTimeout(8000 * (retry + 1));
     await page.locator('#generateBtn').click();
     await page.waitForFunction(() => {
