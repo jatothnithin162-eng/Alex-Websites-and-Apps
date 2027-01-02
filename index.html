@@ -8,6 +8,17 @@
 <link rel="canonical" href="https://jatothnithin162-eng.github.io/Alex-Websites-and-Apps/">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./assets/alex-logo.svg">
+<meta name="description" content="Build websites, apps and games with Alex Human Mode: project planning, multi-file editing, visual design tools, testing, and export in one workspace.">
+<meta name="keywords" content="free website builder, app development workspace, game development planner, human mode, project builder, code editor, website development, Android app planning">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Alex Websites and Apps — Build Websites, Apps and Games">
+<meta property="og:description" content="Plan, design, build, test and export digital projects with Alex Human Mode and AI Mode.">
+<meta property="og:url" content="https://jatothnithin162-eng.github.io/Alex-Websites-and-Apps/">
+<meta property="og:image" content="https://jatothnithin162-eng.github.io/Alex-Websites-and-Apps/assets/alex-logo.svg">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Alex Websites and Apps">
+<meta name="twitter:description" content="A workspace for planning and building websites, apps and games.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Alex Websites and Apps","applicationCategory":"DeveloperApplication","operatingSystem":"Web, Android","description":"A workspace for planning, designing, building, testing and exporting websites, apps and games.","url":"https://jatothnithin162-eng.github.io/Alex-Websites-and-Apps/","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}</script>
 <title>Alex Websites and Apps</title>
 <style>
 :root{color-scheme:dark;--bg:#080b11;--panel:#111722;--panel2:#151e2b;--line:#283448;--muted:#9aa9bd;--text:#f3f6fb;--silver:#dbe5f2;--blue:#91bfff;--green:#83d6b0;--red:#ff9e9e}
@@ -1043,7 +1054,8 @@ $('hmGeneratePages').onclick=()=>{
  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const nav=pages.map(p=>'<a href="'+hmSafeFileName(p)+'.html">'+p+'</a>').join('');
  const css='*{box-sizing:border-box}body{margin:0;font:16px system-ui;background:#080b11;color:#f3f6fb}header,main,footer{width:min(1100px,92%);margin:auto}header{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:22px 0;flex-wrap:wrap}nav{display:flex;gap:14px;flex-wrap:wrap}a{color:#91bfff;text-decoration:none}main{padding:54px 0;min-height:65vh}h1{font-size:clamp(2rem,6vw,4rem)}.card{padding:22px;border:1px solid #263344;border-radius:16px;background:#111722}button{padding:12px 18px;background:#91bfff;border:0;border-radius:9px;font-weight:700}footer{padding:24px 0;color:#9aa9bd}';
- for(const p of pages){const slug=hmSafeFileName(p),html='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+esc(p+' page for '+brand)+'"><title>'+esc(p)+' | '+esc(brand)+'</title><link rel="stylesheet" href="../pages.css"></head><body><header><strong>'+esc(brand)+'</strong><nav>'+nav+'</nav></header><main><p>'+esc(brand)+'</p><h1>'+esc(p)+'</h1><p>Write the specific '+esc(p.toLowerCase())+' content and add approved images in the marked content slots.</p><section class="card"><h2>'+esc(p)+' content section</h2><p>Replace this starter copy with reviewed product content.</p><img src="../assets/'+slug+'-hero.webp" alt="'+esc(p)+' hero visual placeholder" style="width:100%;max-height:360px;object-fit:cover" onerror="this.style.display=\'none\'"></section></main><footer>© '+new Date().getFullYear()+' '+esc(brand)+'</footer></body></html>';hmStudioPut('pages/'+slug+'.html',html)}
+ for(const p of pages){const slug=hmSafeFileName(p),html='<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+esc(p+' page for '+brand)+'"><title>'+esc(p)+' | '+esc(brand)+'</title><link rel="stylesheet" href="../pages.css"></head><body><header><strong>'+esc(brand)+'</strong><nav>'+nav+'</nav></header><main><p>'+esc(brand)+'</p><h1>'+esc(p)+'</h1><p>Write the specific '+esc(p.toLowerCase())+' content and add approved images in the marked content slots.</p><section class="card"><h2>'+esc(p)+' content section</h2><p>Replace this starter copy with reviewed product content.</p><img src="../assets/'+slug+'-hero.webp" alt="'+esc(p)+' hero visual placeholder" style="width:100%;max-height:360px;object-fit:cover" onerror="this.style.display=\'none\'"></section></main><footer>© '+new Date().getFullYear()+' '+esc(brand)+'</footer><script>if(location.hash==='#human-mode'){showView('human');document.getElementById('view-human')?.scrollIntoView({block:'start'});}</script>
+</body></html>';hmStudioPut('pages/'+slug+'.html',html)}
  hmStudioPut('pages.css',css);hmStudioPut('pages/README.md','# '+brand+' multi-page website\n\nPages: '+pages.join(', ')+'.\n\nEach page links to shared pages.css. Add approved images under assets/ using the filenames shown in the HTML. Review navigation paths and deploy configuration before publishing.\n');$('hmPagesStatus').textContent='Created '+pages.length+' page files, shared CSS and setup notes.';
 };
 $('hmGenerateContentPlan').onclick=()=>{
