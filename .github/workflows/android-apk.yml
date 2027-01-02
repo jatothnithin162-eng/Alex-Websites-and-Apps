@@ -9,6 +9,7 @@ on:
       - "login.html"
       - "assets/**"
       - "manifest.webmanifest"
+      - "sw.js"
       - "capacitor.config.json"
       - "package.json"
       - "package-lock.json"
