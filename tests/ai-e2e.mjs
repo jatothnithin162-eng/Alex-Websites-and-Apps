@@ -77,6 +77,7 @@ try {
   await page.waitForFunction(() => (document.querySelector('#providerStatus')?.textContent || '').includes('Worker responded successfully'), null, { timeout: 30000 });
 
   await page.locator('[data-view="blueprint"]').click();
+  await page.locator('#view-blueprint details summary').click();
   await page.locator('#bpName').fill('Example Website Blueprint Test');
   await page.locator('#bpUrl').fill('https://example.com');
   await page.locator('#makeBlueprint').click();
