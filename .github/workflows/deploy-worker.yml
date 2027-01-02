@@ -137,6 +137,22 @@ jobs:
           fi
           jq -e '.reply | type == "string" and length > 0' /tmp/alex-gemini-response.json >/dev/null
           echo "Gemini chat returned a non-empty AI reply successfully."
+      - name: Verify authenticated cross-device project storage
+        if: steps.smoke-auth.outputs.enabled == 'true'
+        env:
+          WORKER_URL: https://alex-websites-and-apps.jatothnithin162.workers.dev
+          FIREBASE_TEST_ID_TOKEN: ${{ steps.smoke-auth.outputs.token }}
+        run: |
+          set -euo pipefail
+          HTTP_CODE="$(curl -sS -o /tmp/alex-projects-unauth.json -w '%{http_code}' -H "Origin: https://jatothnithin162-eng.github.io" "$WORKER_URL/projects")"
+          test "$HTTP_CODE" = "401" || (echo "Unsigned cloud project read was not rejected (HTTP $HTTP_CODE)." && exit 1)
+          jq -n '{projects:[{id:"alex-ci-cloud-sync",title:"Alex cloud sync smoke test",type:"AI Mode",content:"sync verification",files:{"index.html":"<h1>Cloud sync test</h1>"},updated:"2027-01-02T00:00:00.000Z"}]}' > /tmp/alex-projects-request.json
+          HTTP_CODE="$(curl -sS -o /tmp/alex-projects-put.json -w '%{http_code}' -X PUT -H "Origin: https://jatothnithin162-eng.github.io" -H "Authorization: Bearer $FIREBASE_TEST_ID_TOKEN" -H "Content-Type: application/json" --data-binary @/tmp/alex-projects-request.json "$WORKER_URL/projects")"
+          test "$HTTP_CODE" = "200" || (echo "Cloud project save failed (HTTP $HTTP_CODE)." && cat /tmp/alex-projects-put.json && exit 1)
+          curl -fsS -H "Origin: https://jatothnithin162-eng.github.io" -H "Authorization: Bearer $FIREBASE_TEST_ID_TOKEN" "$WORKER_URL/projects" > /tmp/alex-projects-get.json
+          jq -e '.projects | length == 1 and .[0].id == "alex-ci-cloud-sync" and .[0].files["index.html"] == "<h1>Cloud sync test</h1>"' /tmp/alex-projects-get.json >/dev/null
+          echo "Authenticated cloud project save, readback and unsigned-access rejection passed."
+
       - name: Verify persistent AI cloud build job
         if: steps.smoke-auth.outputs.enabled == 'true'
         env:
