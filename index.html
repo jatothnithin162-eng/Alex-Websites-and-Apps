@@ -50,17 +50,19 @@
 /* Casual editorial page headers and quiet interface icon details */
 .page-cover{position:relative;isolation:isolate;min-height:205px;margin:0 0 22px;padding:27px 28px;display:flex;align-items:center;overflow:hidden;border:1px solid #33445a;border-radius:15px;background-color:#111b29;background-image:linear-gradient(90deg,rgba(7,12,19,.94) 0%,rgba(7,12,19,.78) 48%,rgba(7,12,19,.22) 100%),var(--cover-image);background-position:center;background-size:cover}.page-cover-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(6,10,16,.32),transparent 65%)}.page-cover-content{display:flex;align-items:center;gap:17px;max-width:760px}.page-cover-icon{display:grid;place-items:center;flex:none;width:49px;height:49px;border:1px solid #d7e5f644;border-radius:14px;background:#0b1421b8;color:#dbe8f7;font-size:24px;box-shadow:0 8px 25px #0005}.page-cover .heading{font-size:clamp(28px,3.6vw,40px);margin:6px 0 4px;letter-spacing:-1.3px}.page-cover .sub{font-size:12px;line-height:1.6;color:#d0d9e5;max-width:580px}.page-cover-mark{position:absolute;right:19px;bottom:14px;color:#e0e9f366;font-size:8px;letter-spacing:2px}.nav button .ni{display:inline-grid;place-items:center;width:27px;height:27px;border:1px solid #33445a;border-radius:8px;background:linear-gradient(145deg,#1b2a3d,#101925);color:#c9dcf5;font-size:14px;vertical-align:middle;margin-right:6px}.nav button.active .ni{background:#263a54;border-color:#7897bd;color:#fff}.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px}.btn:before{content:'✧';font-size:11px;color:#a9c5e8;opacity:.9}.btn.primary:before{color:#304b6b}.btn.danger:before{content:'×';font-size:14px}.btn:focus-visible,.nav button:focus-visible{outline:2px solid #a8caff;outline-offset:3px}.fieldlabel:before{content:'◦';color:#8fb4e3;margin-right:6px}.panel h3:before{content:'◈';font-size:11px;color:#91bfff;margin-right:8px}.card .symbol{display:grid;place-items:center;width:39px;height:39px;border:1px solid #34465d;border-radius:12px;background:#1a293b;font-size:19px}
 @media(max-width:580px){.page-cover{min-height:185px;padding:20px 17px;background-position:58% center}.page-cover-content{gap:11px;align-items:flex-start}.page-cover-icon{width:39px;height:39px;border-radius:11px;font-size:19px}.page-cover .heading{font-size:29px}.page-cover .sub{font-size:11px}.page-cover-mark{font-size:7px;right:12px}}
-/* Individual photo thumbnails for each workspace navigation button */
-.nav button[data-view="ai"] .ni{background-image:linear-gradient(#07111b55,#07111b55),url('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=160&q=80')}
-.nav button[data-view="human"] .ni{background-image:linear-gradient(#07111b55,#07111b55),url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=160&q=80')}
-.nav button[data-view="share"] .ni{background-image:linear-gradient(#07111b55,#07111b55),url('https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=160&q=80')}
-.nav button[data-view="blueprint"] .ni{background-image:linear-gradient(#07111b55,#07111b55),url('https://images.unsplash.com/photo-1456324504439-367cee3b3c32?auto=format&fit=crop&w=160&q=80')}
-.nav button[data-view="plugins"] .ni{background-image:linear-gradient(#07111b55,#07111b55),url('https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=160&q=80')}
-.nav button[data-view="projects"] .ni{background-image:linear-gradient(#07111b55,#07111b55),url('https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=160&q=80')}
-.nav button .ni{background-size:cover;background-position:center;color:transparent;font-size:0;border-radius:9px;border:1px solid #71839a;box-shadow:0 2px 8px #0007}
-.nav button.active .ni{border:2px solid #dceaff;box-shadow:0 0 0 2px #8fbaff55,0 3px 10px #0009}
-@media(max-width:580px){.nav button .ni{width:38px;height:38px;margin:0;border-radius:11px}.nav button{padding:6px 4px;min-width:46px}}
-
+/* Premium navigation: one illuminated Home control, individual silver glyphs elsewhere. */
+.nav{display:flex;flex-direction:column;gap:7px}
+.nav button{position:relative;display:flex;align-items:center;gap:13px;width:100%;min-height:54px;padding:10px 13px;text-align:left;background:transparent;color:#aebdd0;border:1px solid transparent;border-radius:13px;margin:0;transition:background .2s,border-color .2s,box-shadow .2s,transform .2s}
+.nav button .ni{display:grid;place-items:center;flex:none;width:34px;height:34px;margin:0;border:1px solid #46566c;border-radius:10px;background:linear-gradient(145deg,#1a2636,#101722);color:#d4e0ef;font-size:20px;line-height:1;box-shadow:inset 0 1px #ffffff12,0 3px 9px #0005;transition:all .2s}
+.nav button>span:last-child{font-size:12px;font-weight:650;letter-spacing:.2px}
+.nav button:hover{background:#141f2d;border-color:#35465c;color:#f5f8fc;transform:translateX(2px)}
+.nav button:hover .ni{border-color:#8198b5;color:#fff;background:linear-gradient(145deg,#26384e,#172334)}
+.nav button.active{min-height:65px;padding:12px 13px;background:linear-gradient(110deg,#173a5a,#14263a 70%,#111b29);border:1px solid #56baff;color:#fff;box-shadow:0 0 0 1px #1d75b5aa,0 0 22px #168fe044,inset 0 1px #ffffff20}
+.nav button.active .ni{width:40px;height:40px;border:1px solid #9bdcff;border-radius:12px;background:linear-gradient(145deg,#24608c,#173653);color:#fff;font-size:24px;box-shadow:0 0 15px #159cff66,inset 0 1px #ffffff55}
+.nav button.active>span:last-child{font-size:13px;font-weight:800;letter-spacing:.7px}
+.nav button.active:after{content:'';position:absolute;left:14px;right:14px;bottom:-1px;height:2px;border-radius:3px;background:linear-gradient(90deg,transparent,#63c6ff,transparent);opacity:.85}
+@media(max-width:900px){.nav button{justify-content:center;padding:9px 4px}.nav button>span:last-child{display:none}.nav button.active{min-height:57px}.nav button .ni{width:36px;height:36px}}
+@media(max-width:580px){.nav{align-items:center;gap:2px}.nav button{min-width:42px;min-height:48px;padding:5px 3px}.nav button .ni{width:35px;height:35px;border-radius:10px}.nav button.active{min-height:50px;min-width:48px;padding:5px 4px;border-radius:12px}.nav button.active .ni{width:38px;height:38px}.nav button.active:after{left:8px;right:8px;bottom:1px}}
 </style>
 </head>
 <body>
@@ -68,12 +70,14 @@
 <aside class="sidebar">
 <div class="brand"><div class="brand-lockup"><img class="eagle-mark" src="./assets/alex-logo.svg" alt="Alex abstract logo"><div><strong>ALEX</strong><span>WEBSITES & APPS</span></div></div></div>
 <div class="navlabel">WORKSPACE</div>
-<nav class="nav">
-<button data-view="ai"><span class="ni">✧</span> <span>AI Mode</span></button>
-<button data-view="human"><span class="ni">⌘</span> <span>Human Mode</span></button>
-<button data-view="share"><span class="ni">▣</span> <span>Screen Sharing</span></button>
-<button data-view="blueprint"><span class="ni">⌑</span> <span>Blueprinter</span></button>
-<button data-view="plugins"><span class="ni">◈</span> <span>Plugin Option</span></button><button data-view="projects"><span class="ni">▣</span> <span>My Projects</span></button>
+<nav class="nav" aria-label="Workspace navigation">
+<button data-view="home" class="active" aria-current="page"><span class="ni" aria-hidden="true">⌂</span><span>Home</span></button>
+<button data-view="ai"><span class="ni" aria-hidden="true">✧</span><span>AI Mode</span></button>
+<button data-view="human"><span class="ni" aria-hidden="true">⌘</span><span>Human Mode</span></button>
+<button data-view="share"><span class="ni" aria-hidden="true">▣</span><span>Screen Sharing</span></button>
+<button data-view="blueprint"><span class="ni" aria-hidden="true">⌑</span><span>Blueprinter</span></button>
+<button data-view="plugins"><span class="ni" aria-hidden="true">◇</span><span>Plugin Option</span></button>
+<button data-view="projects"><span class="ni" aria-hidden="true">▤</span><span>My Projects</span></button>
 </nav>
 <div class="sidebottom">ALEX WEBSITES AND APPS<br>Creator workspace<br><span id="sideUser">Guest workspace</span></div>
 </aside>
