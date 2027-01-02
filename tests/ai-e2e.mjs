@@ -18,7 +18,12 @@ try {
   await page.locator('[data-view="ai"]').click();
   await page.locator('#aiPrompt').fill('Build a small responsive one-page website for a local bakery with a heading, menu cards and a contact button. Use clean HTML, CSS and JavaScript.');
   await page.locator('#generateBtn').click();
-  await page.waitForFunction(() => document.querySelector('#aiMessage')?.textContent.includes('AI build complete'), null, { timeout: 600000 });
+  await page.waitForFunction(() => {
+    const status = document.querySelector('#aiMessage')?.textContent || '';
+    return status.includes('AI build complete') || status.includes('AI build failed:') || status.includes('Generation failed:') || status.includes('Could not refresh AI build status:');
+  }, null, { timeout: 180000 });
+  const buildStatus = await page.locator('#aiMessage').textContent();
+  if (!buildStatus.includes('AI build complete')) throw new Error('AI build did not complete: ' + buildStatus);
   const generated = await page.locator('#codeEditor').inputValue();
   if (!generated.includes('<') || generated.length < 100) throw new Error('Generated source is empty or incomplete.');
   await page.waitForFunction(() => !!document.querySelector('#aiPreview')?.srcdoc?.trim());
