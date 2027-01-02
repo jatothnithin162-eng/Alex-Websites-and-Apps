@@ -1,0 +1,11 @@
+{
+  "appId": "com.alexwebsites.apps",
+  "appName": "Alex Websites and Apps",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
