@@ -2,7 +2,7 @@ const ALLOWED_ORIGIN = "https://jatothnithin162-eng.github.io";
 const ALLOWED_ORIGINS = new Set([ALLOWED_ORIGIN, "https://localhost"]);
 const corsHeaders = {
   "Access-Control-Allow-Origin": ALLOWED_ORIGIN,
-  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Access-Control-Max-Age": "86400",
   "Content-Type": "application/json; charset=utf-8",
