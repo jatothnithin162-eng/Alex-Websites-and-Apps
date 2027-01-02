@@ -3,6 +3,14 @@ import { chromium } from 'playwright';
 const base = 'https://jatothnithin162-eng.github.io/Alex-Websites-and-Apps/';
 const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ acceptDownloads: true });
+await page.addInitScript(() => {
+  window.__alexStopCaptureCalls = 0;
+  window.Capacitor = { Plugins: { AlexScreenCapture: {
+    addListener: async () => ({ remove() {} }),
+    startCapture: async () => {},
+    stopCapture: async () => { window.__alexStopCaptureCalls += 1; }
+  } } };
+});
 page.setDefaultTimeout(120000);
 const failures = [];
 page.on('pageerror', error => failures.push('Browser JS error: ' + error.message));
@@ -15,6 +23,12 @@ try {
   await page.locator('#loginForm button[type="submit"]').click();
   await page.waitForURL(url => !url.pathname.endsWith('/login.html'), { timeout: 30000 });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
+  await page.locator('[data-view="share"]').click();
+  await page.locator('#startShare').click();
+  await page.waitForFunction(() => (document.querySelector('#shareMessage')?.textContent || '').includes('Approve Android screen capture'));
+  await page.locator('#stopShare').click();
+  const nativeStopCalls = await page.evaluate(() => window.__alexStopCaptureCalls);
+  if (nativeStopCalls !== 1) throw new Error('Native screen capture stop was not called before the first frame.');
   await page.locator('[data-view="ai"]').click();
   await page.locator('#aiVoiceLanguage').selectOption('lmn-IN');
   await page.locator('#startAiChatVoice').click();
