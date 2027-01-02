@@ -76,8 +76,21 @@ try {
   await page.locator('#testBackend').click();
   await page.waitForFunction(() => (document.querySelector('#providerStatus')?.textContent || '').includes('Worker responded successfully'), null, { timeout: 30000 });
 
+  await page.locator('[data-view="blueprint"]').click();
+  await page.locator('#bpName').fill('Example Website Blueprint Test');
+  await page.locator('#bpUrl').fill('https://example.com');
+  await page.locator('#makeBlueprint').click();
+  await page.waitForFunction(() => {
+    const status = document.querySelector('#bpStatus')?.textContent || '';
+    return status.startsWith('Website analyzed:') || status.startsWith('Could not create blueprint:');
+  }, null, { timeout: 120000 });
+  const blueprintStatus = await page.locator('#bpStatus').textContent();
+  if (!blueprintStatus.startsWith('Website analyzed:')) throw new Error('Blueprinter URL analysis failed: ' + blueprintStatus);
+  const blueprint = await page.locator('#bpResult').inputValue();
+  if (blueprint.length < 500) throw new Error('Blueprinter returned an incomplete product blueprint.');
+
   if (failures.length) throw new Error(failures.join('\\n'));
-  console.log('PASS: sign-in, AI generation, live preview, AI chat, AI edit, save, export, reload persistence, plugin search and backend connection.');
+  console.log('PASS: sign-in, AI generation, live preview, AI chat, AI edit, save, export, reload persistence, plugin search, backend connection and Blueprinter URL analysis.');
 } finally {
   await browser.close();
 }
