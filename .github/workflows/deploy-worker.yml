@@ -154,7 +154,7 @@ jobs:
           FIREBASE_API_KEY="$(python3 - <<'PY'
           import re
           source = open("login.html", encoding="utf-8").read()
-          match = re.search(r'apiKey:\\s*"([^"]+)"', source)
+          match = re.search(r'apiKey:\s*"([^"]+)"', source)
           if not match: raise SystemExit("Firebase API key not found.")
           print(match.group(1))
           PY
