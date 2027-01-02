@@ -38,6 +38,10 @@ jobs:
           cp -R assets www/assets
       - name: Generate Android project
         run: npx cap add android
+      - name: Install native Android screen capture bridge
+        run: |
+          mkdir -p android/app/src/main/java/com/alexwebsites/apps
+          cp android-native/app/src/main/java/com/alexwebsites/apps/*.java android/app/src/main/java/com/alexwebsites/apps/
       - name: Sync Alex web workspace
         run: npx cap sync android
       - name: Set up Java
