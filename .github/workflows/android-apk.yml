@@ -80,13 +80,23 @@ jobs:
           ./gradlew assembleDebug
       - name: Verify native screen capture classes and permissions
         run: |
+          set -euo pipefail
           APK="android/app/build/outputs/apk/debug/app-debug.apk"
-          unzip -p "$APK" classes.dex | strings | grep -q "AlexScreenCapturePlugin"
-          unzip -p "$APK" classes.dex | strings | grep -q "AlexScreenCaptureService"
+          test -s "$APK"
+          DEX_DIR="$(mktemp -d)"
+          unzip -q "$APK" 'classes*.dex' -d "$DEX_DIR"
+          cat "$DEX_DIR"/classes*.dex | strings > "$DEX_DIR/dex-strings.txt"
+          grep -q "AlexScreenCapturePlugin" "$DEX_DIR/dex-strings.txt"
+          grep -q "AlexScreenCaptureService" "$DEX_DIR/dex-strings.txt"
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
-          test -n "$AAPT"
-          "$AAPT" dump permissions "$APK" | grep -q "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
-          echo "Native screen capture plugin, foreground service and required permission are packaged."
+          if [ -n "$AAPT" ]; then
+            "$AAPT" dump permissions "$APK" > "$DEX_DIR/permissions.txt"
+            grep -q "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" "$DEX_DIR/permissions.txt"
+          else
+            echo "aapt was not installed; checking the packaged binary manifest string pool."
+            unzip -p "$APK" AndroidManifest.xml | strings | grep -q "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
+          fi
+          echo "Verified native capture plugin, foreground service and mediaProjection permission."
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
