@@ -377,6 +377,15 @@
  .studio-card.template-photo-ai .studio-card-content,.studio-card.template-photo-workspace .studio-card-content,.studio-card.template-photo-blueprint .studio-card-content{min-height:230px;padding:17px}
 }
 
+
+/* Full-screen photographic backgrounds for My Projects and My Files. */
+.fullpage-photo{position:relative;isolation:isolate;min-height:calc(100vh - 68px);padding:22px;border-radius:18px;overflow:hidden;background-color:#080d16;background-size:cover;background-position:center;background-repeat:no-repeat;background-attachment:fixed}
+.fullpage-photo::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,rgba(5,9,16,.91),rgba(5,9,16,.72) 48%,rgba(5,9,16,.84)),linear-gradient(0deg,rgba(5,9,16,.82),rgba(5,9,16,.2))}
+.fullpage-photo-projects{background-image:url("https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=2000&q=90")}
+.fullpage-photo-files{background-image:url("https://images.unsplash.com/photo-1557683316-973673baf926?auto=format&fit=crop&w=2000&q=90")}
+.fullpage-photo .panel,.fullpage-photo .stat{background:rgba(10,16,25,.78);backdrop-filter:blur(8px)}
+@media(max-width:580px){.fullpage-photo{min-height:calc(100vh - 130px);padding:15px 12px;background-attachment:scroll;border-radius:14px}}
+
 </style>
 </head>
 <body>
@@ -419,7 +428,7 @@
 </div>
 </section>
 
-<section class="view" id="view-files">
+<section class="view fullpage-photo fullpage-photo-files" id="view-files">
 <div class="eyebrow">YOUR WORKSPACE</div><h1 class="heading">My Files</h1><p class="sub">Project files saved from your Alex workspace.</p>
 <div class="panel"><div class="row between"><h3>Saved files</h3><button class="btn small" id="refreshMyFiles" type="button">Refresh</button></div><div id="myFilesList" class="projectlist"><div class="empty">Your saved project files will appear here.</div></div></div>
 </section>
@@ -647,7 +656,7 @@
 <div class="panel" id="backendPanel"><h3>Secure AI backend connection</h3><label class="fieldlabel" for="backendUrl">Cloudflare Worker HTTPS URL</label><input class="field" id="backendUrl" placeholder="https://alex-websites-and-apps.jatothnithin162.workers.dev"><div class="toolrow"><button class="btn primary" id="saveProvider">Save backend URL</button><button class="btn" id="clearProvider">Clear URL</button><button class="btn" id="testBackend">Test connection</button></div><div class="notice warn">Never paste your Gemini API key here. Store it only as the Cloudflare Worker secret GEMINI_API_KEY. The Worker URL is not a secret. Saving a URL does not prove the Worker is reachable; use Test connection.</div><div id="providerStatus" class="smalltext" aria-live="polite"></div></div>
 </section>
 
-<section class="view" id="view-projects">
+<section class="view fullpage-photo fullpage-photo-projects" id="view-projects">
 <div class="page-cover" style="--cover-image:url('https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=1800&q=85')"><div class="page-cover-shade"></div><div class="page-cover-content"><span class="page-cover-icon" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13V9a3 3 0 0 1 3-3h10l4 5h16a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3V13Z"/><path d="M6 17h36"/></svg></span><div><div class="eyebrow">Your work library</div><h1 class="heading">My Projects</h1><p class="sub">All projects you save from AI Mode, Human Mode, Blueprinter and other build tools are collected here.</p></div></div><span class="page-cover-mark">ALEX STUDIO / MY PROJECTS</span></div>
 <div class="statrow"><div class="stat"><strong id="projectTotal">0</strong><span>Total projects</span></div><div class="stat"><strong id="projectWeb">0</strong><span>Websites & web apps</span></div><div class="stat"><strong id="projectGames">0</strong><span>Games</span></div></div>
 <div class="panel"><div class="row between"><h3>Saved projects</h3><div class="row"><select id="projectFilter" style="width:auto;min-width:130px"><option value="All">All projects</option><option value="AI Mode">AI Mode</option><option value="Human Mode">Human Mode</option><option value="Blueprinter">Blueprinter</option><option value="Game">Games</option></select><button class="btn small" id="refreshProjects">Refresh</button></div></div><div class="projectlist" id="projectList"><div class="empty">No projects saved yet. Start in AI Mode, Human Mode or Blueprinter.</div></div></div><div class="notice" id="projectSyncStatus" role="status" aria-live="polite">Cloud sync is connecting after sign-in. Projects remain saved locally as a backup.</div><div class="toolrow"><button class="btn small" id="syncProjectsNow" type="button">Sync projects now</button></div></section>
