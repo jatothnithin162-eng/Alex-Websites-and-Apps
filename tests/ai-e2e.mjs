@@ -18,10 +18,16 @@ try {
   await page.locator('[data-view="ai"]').click();
   await page.locator('#aiPrompt').fill('Build a small responsive one-page website for a local bakery with a heading, menu cards and a contact button. Use clean HTML, CSS and JavaScript.');
   await page.locator('#generateBtn').click();
-  await page.waitForFunction(() => {
-    const status = document.querySelector('#aiMessage')?.textContent || '';
-    return status.includes('AI build complete') || status.includes('AI build failed:') || status.includes('Generation failed:') || status.includes('Could not refresh AI build status:');
-  }, null, { timeout: 180000 });
+  try {
+    await page.waitForFunction(() => {
+      const status = document.querySelector('#aiMessage')?.textContent || '';
+      return status.includes('AI build complete') || status.includes('AI build failed:') || status.includes('Generation failed:') || status.includes('Could not refresh AI build status:');
+    }, null, { timeout: 180000 });
+  } catch (error) {
+    const lastStatus = await page.locator('#aiMessage').textContent().catch(() => '<missing #aiMessage>');
+    const buttonText = await page.locator('#generateBtn').textContent().catch(() => '<missing #generateBtn>');
+    throw new Error('AI generation did not reach a terminal state. Last UI status: ' + lastStatus + '. Generate button: ' + buttonText + '. ' + error.message);
+  }
   const buildStatus = await page.locator('#aiMessage').textContent();
   if (!buildStatus.includes('AI build complete')) throw new Error('AI build did not complete: ' + buildStatus);
   const generated = await page.locator('#codeEditor').inputValue();
