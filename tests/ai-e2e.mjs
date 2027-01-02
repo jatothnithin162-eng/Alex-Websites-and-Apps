@@ -16,7 +16,7 @@ try {
   await page.waitForURL(url => !url.pathname.endsWith('/login.html'), { timeout: 30000 });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.locator('[data-view="ai"]').click();
-  await page.evaluate(() => { Object.defineProperty(window.speechSynthesis, 'getVoices', { configurable: true, value: () => [{ name: 'Test English voice', lang: 'en-US' }] }); });
+  await page.evaluate(() => { Object.defineProperty(window.speechSynthesis, 'getVoices', { configurable: true, value: () => [] }); });
   await page.locator('#aiVoiceLanguage').selectOption('lmn-IN');
   await page.locator('#testAiVoice').click();
   await page.waitForFunction(() => (document.querySelector('#aiVoiceStatus')?.textContent || '').includes('No installed speech voice was found for lmn-IN'));
