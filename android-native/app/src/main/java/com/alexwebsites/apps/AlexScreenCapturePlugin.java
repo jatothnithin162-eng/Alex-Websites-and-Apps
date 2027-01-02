@@ -94,11 +94,14 @@ public class AlexScreenCapturePlugin extends Plugin {
                     if (image != null) image.close();
                 }
             }, mainHandler);
+            projection.registerCallback(new MediaProjection.Callback() {
+                @Override public void onStop() {
+                    projection = null;
+                    releaseDisplayResources();
+                }
+            }, mainHandler);
             virtualDisplay = projection.createVirtualDisplay("AlexScreenCapture", width, height, density,
                     DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, imageReader.getSurface(), null, mainHandler);
-            projection.registerCallback(new MediaProjection.Callback() {
-                @Override public void onStop() { stopInternal(); }
-            }, mainHandler);
             call.resolve();
         } catch (Exception e) {
             stopInternal();
@@ -112,10 +115,16 @@ public class AlexScreenCapturePlugin extends Plugin {
         call.resolve();
     }
 
-    private void stopInternal() {
+    private void releaseDisplayResources() {
         if (virtualDisplay != null) { virtualDisplay.release(); virtualDisplay = null; }
         if (imageReader != null) { imageReader.close(); imageReader = null; }
-        if (projection != null) { projection.stop(); projection = null; }
+    }
+
+    private void stopInternal() {
+        MediaProjection current = projection;
+        projection = null;
+        releaseDisplayResources();
+        if (current != null) current.stop();
     }
 
     @Override
