@@ -32,7 +32,7 @@ jobs:
           import tempfile
 
           root = Path(".")
-          required = ["index.html", "login.html", "manifest.webmanifest",
+          required = ["index.html", "login.html", "human-mode.html", "manifest.webmanifest",
                       "robots.txt", "sitemap.xml", "assets/alex-logo.svg"]
           missing = [p for p in required if not (root / p).is_file()]
           if missing:
@@ -52,8 +52,9 @@ jobs:
               def handle_starttag(self, tag, attrs):
                   if tag == "script":
                       attrs = dict(attrs)
-                      if "src" not in attrs:
-                          self.current = {"module": attrs.get("type") == "module", "code": ""}
+                      script_type = attrs.get("type", "").lower()
+                      if "src" not in attrs and script_type in ("", "text/javascript", "application/javascript", "module"):
+                          self.current = {"module": script_type == "module", "code": ""}
               def handle_data(self, data):
                   if self.current is not None:
                       self.current["code"] += data
@@ -62,7 +63,7 @@ jobs:
                       self.scripts.append(self.current)
                       self.current = None
 
-          for html_file in ("index.html", "login.html"):
+          for html_file in ("index.html", "login.html", "human-mode.html"):
               parser = ScriptParser()
               parser.feed((root / html_file).read_text())
               for number, script in enumerate(parser.scripts, 1):
@@ -97,7 +98,7 @@ jobs:
           if '"x-goog-api-key": env.GEMINI_API_KEY' not in worker_text:
               raise SystemExit("Gemini API key must be sent in the request header, not the URL.")
 
-          print("Required files, manifest JSON/icons, inline JavaScript and Worker checks passed.")
+          print("Required files, manifest JSON/icons, executable inline JavaScript, SEO landing page and Worker checks passed.")
           PY
 
       - name: Test AI multi-file preview resolution
