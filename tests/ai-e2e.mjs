@@ -58,8 +58,8 @@ try {
     throw new Error('AI generation did not reach a terminal state. Last UI status: ' + lastStatus + '. Generate button: ' + buttonText + '. ' + error.message);
   }
   let buildStatus = await page.locator('#aiMessage').textContent();
-  if (buildStatus.includes('high demand') || buildStatus.includes('temporarily unavailable') || buildStatus.includes('503')) {
-    await page.waitForTimeout(5000);
+  for (let retry = 0; retry < 3 && /high demand|temporarily unavailable|503|rate limit/i.test(buildStatus); retry++) {
+    await page.waitForTimeout(8000 * (retry + 1));
     await page.locator('#generateBtn').click();
     await page.waitForFunction(() => {
       const status = document.querySelector('#aiMessage')?.textContent || '';
