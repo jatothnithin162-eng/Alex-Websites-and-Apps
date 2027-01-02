@@ -367,9 +367,9 @@ async function pollAiCloudJob(){
    const previewCode=composeAiPreview(aiProjectFiles);
    activeProjectId=null;
    saveProject(aiCloudJob.prompt.slice(0,70)||'AI project',aiCloudJob.projectType||$('aiType').value,previewCode,{...aiProjectFiles});
-   notify('aiMessage','AI build complete. Planner, Builder and Reviewer finished. Your project is saved; review the live preview, then edit or export.');
-   speakAiMode('Your project is generated and saved. Planner, Builder and Reviewer have finished. Review the preview, then edit or export.');
    $('runPreview').click();
+   notify('aiMessage','AI build complete. Planner, Builder and Reviewer finished. Your project is saved; the live preview is ready for review, editing or export.');
+   speakAiMode('Your project is generated and saved. Planner, Builder and Reviewer have finished. Review the preview, then edit or export.');
    aiCloudJob=null;saveAiCloudJob();
    return;
   }
@@ -391,7 +391,7 @@ $('generateBtn').onclick=async()=>{
    const data=await response.json();if(!response.ok)throw new Error(data.error||'Backend returned HTTP '+response.status);
    if(data.files&&typeof data.files==='object')setAiProjectFiles(data.files,data.defaultFile||'index.html');else throw new Error('No project files returned');
    const previewCode=composeAiPreview(aiProjectFiles);activeProjectId=null;saveProject(prompt.slice(0,70)||'AI project',data.projectType||$('aiType').value,previewCode,{...aiProjectFiles});
-   notify('aiMessage','AI build complete. '+(data.note||'Review the preview, then save or export.'));$('runPreview').click();return;
+   $('runPreview').click();notify('aiMessage','AI build complete. '+(data.note||'Review the preview, then save or export.'));return;
   }
   if(aiCloudJob&&!['completed','failed','paused'].includes(aiCloudJob.status))throw new Error('An AI cloud build is already running. Wait for it to finish before starting another.');
   const response=await alexBackendFetch(backendUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'job_start',prompt,skillLevel:$('aiLevel').value,projectType:$('aiType').value,output})});
