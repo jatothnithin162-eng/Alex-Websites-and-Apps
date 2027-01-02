@@ -1,0 +1,62 @@
+name: Build Alex iOS app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "login.html"
+      - "assets/**"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "capacitor.config.json"
+      - "package.json"
+      - ".github/workflows/ios-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ios-unsigned-build:
+    runs-on: macos-14
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Capacitor
+        run: npm install
+      - name: Prepare mobile web assets
+        run: |
+          mkdir -p www
+          cp index.html login.html manifest.webmanifest sw.js icon.svg www/
+          cp -R assets www/assets
+      - name: Generate iOS project
+        run: npx cap add ios
+      - name: Sync iOS project
+        run: npx cap sync ios
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build/ios-derived build
+      - name: Package unsigned iOS app
+        run: |
+          APP="build/ios-derived/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" Alex-Websites-and-Apps-iOS-unsigned.zip
+      - name: Upload unsigned iOS build
+        uses: actions/upload-artifact@v4
+        with:
+          name: alex-websites-and-apps-ios-unsigned
+          path: Alex-Websites-and-Apps-iOS-unsigned.zip
+          if-no-files-found: error
+          retention-days: 14
