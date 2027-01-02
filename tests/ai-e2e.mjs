@@ -16,6 +16,9 @@ try {
   await page.waitForURL(url => !url.pathname.endsWith('/login.html'), { timeout: 30000 });
   await page.goto(base, { waitUntil: 'domcontentloaded' });
   await page.locator('[data-view="ai"]').click();
+  await page.locator('#aiVoiceLanguage').selectOption('lmn-IN');
+  await page.locator('#startAiChatVoice').click();
+  await page.waitForFunction(() => (document.querySelector('#aiChatAnswer')?.textContent || '').includes('Lambadi / Banjara speech recognition is not verified'));
   await page.evaluate(() => { Object.defineProperty(window.speechSynthesis, 'getVoices', { configurable: true, value: () => [] }); });
   await page.locator('#aiVoiceLanguage').selectOption('lmn-IN');
   await page.locator('#testAiVoice').click();
@@ -99,6 +102,10 @@ try {
   if (blueprint.length < 500) throw new Error('Blueprinter returned an incomplete product blueprint.');
 
   await page.locator('[data-view="share"]').click();
+  await page.locator('#voiceLanguage').selectOption('lmn-IN');
+  await page.locator('#startVoice').click();
+  await page.waitForFunction(() => (document.querySelector('#voiceStatus')?.textContent || '').includes('Lambadi / Banjara speech recognition is not verified'));
+  await page.locator('#voiceLanguage').selectOption('te-IN');
   const screenshotJpeg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAoHBwgHBgoICAgLCgoLDhgQDg0NDh0VFhEYIx8lJCIfIiEmKzcvJik0KSEiMEExNDk7Pj4+JS5ESUM8SDc9Pjv/2wBDAQoLCw4NDhwQEBw7KCIoOzs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozv/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDOooor7I+ZP//Z', 'base64');
   await page.locator('#screenShotFile').setInputFiles({ name: 'alex-screen.jpg', mimeType: 'image/jpeg', buffer: screenshotJpeg });
   await page.waitForFunction(() => (document.querySelector('#shareMessage')?.textContent || '').includes('Screenshot loaded'));
