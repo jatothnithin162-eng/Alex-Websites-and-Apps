@@ -78,6 +78,15 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+      - name: Verify native screen capture classes and permissions
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          unzip -p "$APK" classes.dex | strings | grep -q "AlexScreenCapturePlugin"
+          unzip -p "$APK" classes.dex | strings | grep -q "AlexScreenCaptureService"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$AAPT"
+          "$AAPT" dump permissions "$APK" | grep -q "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"
+          echo "Native screen capture plugin, foreground service and required permission are packaged."
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
