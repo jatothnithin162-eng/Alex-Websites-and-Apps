@@ -228,6 +228,19 @@ export class AlexJobStore {
       await this.state.storage.delete("browserSession");
       return json({ ok: true });
     }
+    if (path === "/get" && request.method === "GET") {
+      return json({ok:true,projects:(await this.state.storage.get("projects")) || []});
+    }
+    if (path === "/put" && request.method === "PUT") {
+      const body = await request.json().catch(()=>null);
+      if (!body || !Array.isArray(body.projects)) return json({error:"Invalid project collection."},400);
+      const serialized = JSON.stringify(body.projects);
+      if (serialized.length > 4000000) return json({error:"Project collection exceeds the 4 MB cloud limit. Export a backup or reduce large files."},413);
+      if (body.projects.length > 500) return json({error:"Project limit reached (500)."},413);
+      await this.state.storage.put("projects",body.projects);
+      await this.state.storage.put("projectsUpdatedAt",new Date().toISOString());
+      return json({ok:true,count:body.projects.length,updatedAt:await this.state.storage.get("projectsUpdatedAt")});
+    }
     const auth = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i,"");
     let job = await this.state.storage.get("job");
     if (!job || !auth || auth !== job.accessKey) return json({error:"Job not found or access denied."},404);
@@ -353,6 +366,21 @@ async function handleRequest(request, env, ctx) {
         body:request.method==="POST"?await request.text():undefined
       });
     }
+    if (new URL(request.url).pathname === "/projects" && ["GET","PUT"].includes(request.method)) {
+      try {
+        const userId = await verifyFirebaseToken(request);
+        if (!env.ALEX_PROJECTS) return json({error:"Cloud project sync is not configured yet."},503);
+        const stub = env.ALEX_PROJECTS.get(env.ALEX_PROJECTS.idFromName("projects:" + userId));
+        return await stub.fetch("https://alex-projects/" + (request.method === "GET" ? "get" : "put"), {
+          method: request.method,
+          headers: {"Content-Type":"application/json"},
+          body: request.method === "PUT" ? await request.text() : undefined
+        });
+      } catch (error) {
+        return json({error:String(error?.message || "Project sync failed."),code:"PROJECT_SYNC_ERROR"},error.status || 500);
+      }
+    }
+
     if (request.method === "POST") {
       try {
         await verifyFirebaseToken(request);
