@@ -1,0 +1,17 @@
+{
+  "name": "alex-websites-and-apps",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Alex Websites and Apps Android wrapper and web workspace",
+  "scripts": {
+    "android:sync": "cap sync android",
+    "android:open": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
+  }
+}
