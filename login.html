@@ -8,7 +8,7 @@
 :root{color-scheme:dark}
 body{margin:0;min-height:100svh;display:flex;justify-content:center;align-items:center;padding:28px 16px;background-color:#080b11;background-image:linear-gradient(180deg,rgba(5,10,18,.30),rgba(4,8,15,.58)),url("https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=2200&q=90");background-size:cover;background-position:center;background-attachment:fixed;color:#f3f6fb;font:16px Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 .card{width:min(620px,100%);padding:36px 42px 32px;background:linear-gradient(145deg,rgba(13,24,39,.82),rgba(12,21,34,.80) 52%,rgba(8,15,25,.84));border:1px solid rgba(190,210,237,.42);border-radius:30px;box-shadow:0 28px 90px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.18);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-.logo{display:flex;justify-content:center;margin-bottom:20px;color:#f4eee6}.logo img{display:block;width:78px;height:78px;object-fit:contain;filter:drop-shadow(0 5px 14px rgba(0,0,0,.42))}.logo-lockup{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center}.logo-lockup .eagle-mark{width:62px;height:48px;filter:drop-shadow(0 3px 10px rgba(0,0,0,.25))}.logo b{font-family:Georgia,serif;font-size:15px;letter-spacing:3px;display:block;color:#fff;margin-bottom:4px}.logo-lockup span{font-size:10px;letter-spacing:2.4px;color:#f0e4d7}
+.logo{display:flex;justify-content:center;align-items:center;margin:0 auto 22px;color:#f4f8ff}.brand-lockup{display:flex;align-items:center;justify-content:center;gap:22px;width:min(100%,430px);padding:4px 0}.brand-lockup img{display:block;width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 5px 14px rgba(0,0,0,.42))}.brand-wordmark{text-align:left;min-width:0}.brand-wordmark strong{display:block;font-family:Arial,Helvetica,sans-serif;font-size:clamp(35px,6vw,54px);font-weight:750;letter-spacing:9px;line-height:1.05;color:#f5f8ff}.brand-wordmark span{display:block;margin-top:17px;font-size:clamp(11px,2vw,16px);letter-spacing:4px;white-space:nowrap;color:#aebed2}
 h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,5vw,42px);line-height:1.12;text-align:center;margin:10px 0 24px;letter-spacing:-.8px;color:#fffaf3;text-shadow:0 2px 10px #0004}.welcome-kicker{text-align:center;font-size:12px;letter-spacing:3px;font-weight:650;color:#f0e7dc;margin:0 0 12px}.sub{text-align:center;color:#f1e7dc;line-height:1.55;margin:0 0 26px;font-size:16px}
 .label{display:block;color:#fff0e2;font-size:13px;font-weight:650;letter-spacing:1px;margin:15px 0 7px;text-transform:uppercase}
 .field{width:100%;padding:15px 16px;background:rgba(255,255,255,.13);border:1px solid rgba(255,244,229,.48);border-radius:14px;color:#fff;font:inherit;outline:none}.field::placeholder{color:rgba(255,248,239,.72)}.field:focus{border-color:#fff4e5;box-shadow:0 0 0 3px rgba(255,245,230,.13)}
@@ -24,7 +24,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,5vw,42px);li
 </style>
 </head>
 <body><main class="card">
-<div class="logo"><img src="./assets/alex-logo.svg" alt="Alex silver eagle logo"></div>
+<div class="logo"><div class="brand-lockup"><img src="./assets/alex-logo.svg" alt="Alex silver eagle emblem"><div class="brand-wordmark"><strong>ALEX</strong><span>WEBSITES AND APPS</span></div></div></div>
 <h1 id="heading">Welcome to Alex Websites and Apps</h1>
 <p class="sub" id="intro"></p>
 
