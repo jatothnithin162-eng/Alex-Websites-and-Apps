@@ -6,6 +6,10 @@ compatibility_date = "2026-12-01"
 name = "ALEX_JOBS"
 class_name = "AlexJobStore"
 
+[[durable_objects.bindings]]
+name = "ALEX_PROJECTS"
+class_name = "AlexJobStore"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["AlexJobStore"]
