@@ -40,8 +40,10 @@ try {
   await page.locator('#sendAiChat').click();
   await page.waitForFunction(() => {
     const text = document.querySelector('#aiChatAnswer')?.textContent || '';
-    return text.length > 40 && !text.startsWith('Alex is checking') && !text.startsWith('Alex connection error:');
+    return text.startsWith('Alex connection error:') || (text.length > 40 && !text.startsWith('Alex is checking'));
   }, null, { timeout: 120000 });
+  const chatStatus = await page.locator('#aiChatAnswer').textContent();
+  if (chatStatus.startsWith('Alex connection error:')) throw new Error('AI chat failed: ' + chatStatus);
 
   await page.locator('#aiChangeRequest').fill('Add a visible section heading that says Our Fresh Menu. Keep the existing design.');
   await page.locator('#applyAiChanges').click();
