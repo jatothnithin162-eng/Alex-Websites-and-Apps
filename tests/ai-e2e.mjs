@@ -5,9 +5,10 @@ const browser = await chromium.launch({ headless: true });
 const page = await browser.newPage({ acceptDownloads: true });
 await page.addInitScript(() => {
   window.__alexStopCaptureCalls = 0;
+  window.__alexCaptureShouldReject = false;
   window.Capacitor = { Plugins: { AlexScreenCapture: {
     addListener: async () => ({ remove() {} }),
-    startCapture: async () => {},
+    startCapture: async () => { if (window.__alexCaptureShouldReject) throw new Error('Permission denied by test.'); },
     stopCapture: async () => { window.__alexStopCaptureCalls += 1; }
   } } };
 });
@@ -29,6 +30,12 @@ try {
   await page.locator('#stopShare').click();
   const nativeStopCalls = await page.evaluate(() => window.__alexStopCaptureCalls);
   if (nativeStopCalls !== 1) throw new Error('Native screen capture stop was not called before the first frame.');
+  await page.evaluate(() => { window.__alexCaptureShouldReject = true; });
+  await page.locator('#startShare').click();
+  await page.waitForFunction(() => (document.querySelector('#shareMessage')?.textContent || '').includes('Android screen capture could not start'));
+  if (!(await page.locator('#startShare').isEnabled()) || !(await page.locator('#stopShare').isDisabled())) {
+    throw new Error('Screen-sharing controls did not recover after Android permission denial.');
+  }
   await page.locator('[data-view="ai"]').click();
   await page.locator('#aiVoiceLanguage').selectOption('lmn-IN');
   await page.locator('#startAiChatVoice').click();
