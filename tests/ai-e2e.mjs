@@ -36,7 +36,16 @@ try {
     const buttonText = await page.locator('#generateBtn').textContent().catch(() => '<missing #generateBtn>');
     throw new Error('AI generation did not reach a terminal state. Last UI status: ' + lastStatus + '. Generate button: ' + buttonText + '. ' + error.message);
   }
-  const buildStatus = await page.locator('#aiMessage').textContent();
+  let buildStatus = await page.locator('#aiMessage').textContent();
+  if (buildStatus.includes('high demand') || buildStatus.includes('temporarily unavailable') || buildStatus.includes('503')) {
+    await page.waitForTimeout(5000);
+    await page.locator('#generateBtn').click();
+    await page.waitForFunction(() => {
+      const status = document.querySelector('#aiMessage')?.textContent || '';
+      return status.includes('AI build complete') || status.includes('AI build failed:') || status.includes('Generation failed:') || status.includes('Could not refresh AI build status:');
+    }, null, { timeout: 180000 });
+    buildStatus = await page.locator('#aiMessage').textContent();
+  }
   if (!buildStatus.includes('AI build complete')) throw new Error('AI build did not complete: ' + buildStatus);
   const generated = await page.locator('#codeEditor').inputValue();
   if (!generated.includes('<') || generated.length < 100) throw new Error('Generated source is empty or incomplete.');
