@@ -249,7 +249,7 @@
 </div>
 <label class="fieldlabel">Your priorities (optional)</label><textarea id="bpPriority" placeholder="What should AI build first? Any budget or quality preferences?"></textarea>
 <label class="fieldlabel">Rules AI must follow (optional)</label><textarea id="bpConstraints" placeholder="Example: Never delete working code, spend money, or publish without approval."></textarea>
-<div class="notice">Honest limitation: AI works when you start a build session; it does not run continuously in the background in this version. Generated milestones and session records are saved on this device. Cloud backup and unattended scheduled AI work need a separate secure backend feature.</div>
+<div class="notice">Cloud build jobs save completed AI stages through the Alex Cloudflare backend. Background mode requests a pause after your selected 20 or 30 minute allowance; browser and device power settings can still suspend local access. When you return, the saved job follows your selected resume preference.</div>
 <div class="toolrow"><button class="btn primary" id="bpConfirmBuild">Save plan and start AI build</button><button class="btn" id="bpCancelSetup">Back</button><button class="btn" id="bpSavePlan">Save preferences</button></div><div id="bpSetupStatus" class="smalltext" aria-live="polite">Preferences auto-save as you change them.</div></div>
 <div class="panel" id="bpRuntimePanel"><div class="row between"><h3>AI runtime & screen-aware work</h3><span class="tag">Runtime settings</span></div>
 <p class="smalltext">Choose how long an AI build session may run while this workspace is active. Settings are saved on this device.</p>
@@ -257,7 +257,7 @@
 <div id="bpBackgroundDurationWrap"><label class="fieldlabel">Background allowance</label><select id="bpBackgroundDuration"><option value="20" selected>20 minutes</option><option value="30">30 minutes</option></select></div>
 <label class="fieldlabel" for="bpResumeBehavior">When the screen/workspace becomes active again</label><select id="bpResumeBehavior"><option value="auto">Automatically resume the saved build</option><option value="ask">Ask me before resuming</option><option value="manual">I will resume manually</option></select><div class="toolrow"><button class="btn primary" id="bpKeepAwake">Enable keep-awake while active</button><button class="btn" id="bpStopKeepAwake">Disable keep-awake</button></div><div class="toolrow"><button class="btn" id="bpPauseCloudJob">Pause cloud build now</button><button class="btn" id="bpResumeCloudJob">Resume cloud build</button></div>
 <div id="bpRuntimeStatus" class="notice" aria-live="polite">Runtime preferences not yet enabled. A browser keep-awake request is available only while this page is open and supported by the browser.</div>
-<div class="notice warn">Cloud build jobs now run through a persistent Cloudflare Durable Object and save progress after each AI stage. When Screen/tab background mode is selected, Alex schedules a cloud pause after 20/30 minutes; the browser itself may still be suspended. Resume follows your selected preference. A Gemini request already in progress finishes before the pause takes effect. PC sleep, shutdown or internet loss stops local workspace access, but the cloud job can continue until its scheduled pause.</div></div>
+<div class="notice">Runtime controls apply to an active Blueprinter cloud build. Choose PC continuous or a 20/30 minute background allowance, then choose how the saved job should resume when you return. This panel is for build-session controls, not part of the generated product blueprint.</div></div>
 <div class="panel" id="bpWorkDashboard"><div class="row between"><h3>Daily AI work and saved progress</h3><span class="tag">Session history</span></div><div id="bpWorkSummary" class="notice">No build plan saved yet.</div><div id="bpWorkLog" class="projectlist"><div class="empty">AI milestones will appear here.</div></div></div>
 </section>
 
@@ -728,7 +728,7 @@ function estimateBlueprintTimeline(){
  const low=Math.max(3,Math.round(base*0.8*4/hours));
  const high=Math.max(low+2,Math.round(base*1.35*4/hours));
  const daysLow=low,daysHigh=high;
- const format=n=>n<14?n+' days':n<60?(Math.round(n/7)+'–'+Math.ceil(n/7)+' weeks'):n<365?(Math.max(1,Math.round(n/30))+'–'+Math.max(2,Math.ceil(n/30))+' months'):(Math.max(1,(n/365).toFixed(1))+' years (about '+Math.round(n/30)+' months)');
+ const format=n=>n<14?n+' days':n<60?(Math.round(n/7)+'–'+Math.ceil(n/7)+' weeks'):(Math.max(1,Math.round(n/30))+'–'+Math.max(2,Math.ceil(n/30))+' months');
  const phases=[
   ['Planning and design',Math.max(2,Math.round(low*.15))],
   ['Core foundation and main features',Math.max(3,Math.round(low*.35))],
@@ -889,7 +889,7 @@ function routeBlueprintBuild(){
  $('generateBtn').click();
 }
 $('bpResultBuild').onclick=routeBlueprintBuild;
-$('bpBuild').onclick=routeBlueprintBuild;
+$('bpBuild').onclick=openBpBuildSetup;
 $('copyBlueprintAgain').onclick=()=>copyBlueprintText($('bpResult').value,'bpExportStatus');
 function makePortableBuildPrompt(){
  const blueprint=$('bpResult').value.trim();
