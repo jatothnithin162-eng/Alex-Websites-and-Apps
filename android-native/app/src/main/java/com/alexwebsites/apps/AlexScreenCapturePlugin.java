@@ -165,7 +165,12 @@ public class AlexScreenCapturePlugin extends Plugin {
     }
 
     private void releaseForegroundService() {
-        if (captureService != null) captureService.stopCapture();
+        if (captureService != null) {
+            captureService.stopCapture();
+        } else {
+            // Also stop a started foreground service if binding failed or was interrupted.
+            getContext().stopService(new Intent(getContext(), AlexScreenCaptureService.class));
+        }
         if (serviceBound) {
             try { getContext().unbindService(serviceConnection); } catch (Exception ignored) {}
         }
