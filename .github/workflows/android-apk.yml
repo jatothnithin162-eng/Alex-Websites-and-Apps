@@ -43,6 +43,29 @@ jobs:
         run: |
           mkdir -p android/app/src/main/java/com/alexwebsites/apps
           cp android-native/app/src/main/java/com/alexwebsites/apps/*.java android/app/src/main/java/com/alexwebsites/apps/
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          path = "android/app/src/main/AndroidManifest.xml"
+          android = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", android)
+          tree = ET.parse(path)
+          root = tree.getroot()
+          permissions = ["android.permission.FOREGROUND_SERVICE", "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION"]
+          for permission in permissions:
+              if not any(node.get("{" + android + "}name") == permission for node in root.findall("uses-permission")):
+                  ET.SubElement(root, "uses-permission", {"{" + android + "}name": permission})
+          application = root.find("application")
+          if application is None:
+              raise SystemExit("Android manifest has no application element.")
+          service_name = "com.alexwebsites.apps.AlexScreenCaptureService"
+          existing = next((node for node in application.findall("service") if node.get("{" + android + "}name") == service_name), None)
+          if existing is None:
+              existing = ET.SubElement(application, "service")
+          existing.set("{" + android + "}name", service_name)
+          existing.set("{" + android + "}exported", "false")
+          existing.set("{" + android + "}foregroundServiceType", "mediaProjection")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
       - name: Sync Alex web workspace
         run: npx cap sync android
       - name: Set up Java
