@@ -63,8 +63,21 @@ try {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('[data-view="projects"]').click();
   await page.getByText('Open / Edit', { exact: true }).first().waitFor();
+
+  await page.locator('[data-view="plugins"]').click();
+  await page.locator('#pluginSearch').fill('Cloudflare');
+  await page.locator('[data-plugin-card="cloudflare"]').waitFor({ state: 'visible' });
+  if (await page.locator('[data-plugin-card="wix"]').isVisible()) throw new Error('Plugin search did not filter unrelated services.');
+  await page.locator('[data-search-example="Wix"]').click();
+  if (await page.locator('#pluginSearch').inputValue() !== 'Wix') throw new Error('Plugin example search did not populate the search field.');
+  await page.locator('[data-plugin-card="wix"]').waitFor({ state: 'visible' });
+  await page.locator('#backendUrl').fill('https://alex-websites-and-apps.jatothnithin162.workers.dev');
+  await page.locator('#saveProvider').click();
+  await page.locator('#testBackend').click();
+  await page.waitForFunction(() => (document.querySelector('#providerStatus')?.textContent || '').includes('Worker responded successfully'), null, { timeout: 30000 });
+
   if (failures.length) throw new Error(failures.join('\\n'));
-  console.log('PASS: sign-in, AI generation, live preview, AI chat, AI edit, save, project export and reload persistence.');
+  console.log('PASS: sign-in, AI generation, live preview, AI chat, AI edit, save, export, reload persistence, plugin search and backend connection.');
 } finally {
   await browser.close();
 }
